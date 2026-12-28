@@ -36,6 +36,10 @@ visitor sees the usual message. The reason is written to the PHP error log, one 
 
 - Forms saved before this plugin was installed need one more save after you choose the list.
 - AcyMailing sends with its own mail settings, not through `wp_mail()`: an SMTP plugin does not cover it (WordPress).
+- WordPress network (multisite): activate AcyMailing from Network Admin. Activated with WP-CLI, AcyMailing
+  creates its tables on the main site only, and the other sites have no list to choose.
+- A static copy of a WordPress site made with Bifrost works too. A form sent while WordPress is down is delivered
+  later: the subscription and the confirmation email then carry the time of delivery.
 - Not covered: Bridged Forms' embed mode and Bridged Form elements bound to a form made in the plugin.
 
 ## Layout
