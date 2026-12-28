@@ -1,0 +1,36 @@
+<?php
+// Signatures only, for the AcyMailing classes and functions this plugin calls (seen in 11.3.1). Never copy its code here.
+
+namespace AcyMailing\Classes {
+    class ListClass
+    {
+        /** @return array<int|string, object{id: int|string, name: string, type?: string, active?: int|string}> */
+        public function getAll(): array {}
+        public function getOneById(int $id): ?object {}
+    }
+
+    class UserClass
+    {
+        public ?bool $confirmationSentSuccess;
+        public ?string $confirmationSentError;
+        /** @return (object{id: int|string, email: string, name: string, confirmed: int|string}&\stdClass)|null */
+        public function getOneByEmail(string $email): ?object {}
+        public function save(object $user): ?int {}
+        /**
+         * @param list<int> $userIds
+         * @param list<int> $addLists
+         */
+        public function subscribe(array $userIds, array $addLists, bool $trigger = true, bool $forceFront = false): bool {}
+        public function sendConfirmation(int $userId): void {}
+        public function canChangeSubscriptions(?int $userId, string $email): bool {}
+    }
+
+    class ConfigurationClass
+    {
+        public function get(string $name, mixed $default = ''): mixed {}
+    }
+}
+
+namespace {
+    function acym_config(): AcyMailing\Classes\ConfigurationClass {}
+}

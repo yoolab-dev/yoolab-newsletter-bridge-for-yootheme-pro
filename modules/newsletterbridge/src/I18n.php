@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace NewsletterBridge;
+
+use YOOtheme\Config;
+
+use function YOOtheme\app;
+
+/** Translations: `languages/<locale>.json`, English text => translation, YOOtheme's own format. */
+final class I18n
+{
+    public static function file(string $locale): ?string
+    {
+        $file = dirname(__DIR__) . "/languages/{$locale}.json";
+
+        return preg_match('/^[a-z]{2,3}(_[A-Za-z0-9]+)*$/', $locale) === 1 && is_file($file) ? $file : null;
+    }
+
+    /** @return array<string, string> */
+    public static function strings(string $locale): array
+    {
+        $file = self::file($locale);
+        $strings = $file === null ? [] : json_decode((string) file_get_contents($file), true);
+
+        return is_array($strings) ? array_filter($strings, is_string(...)) : [];
+    }
+
+    /** The text in the site's language, or in English. NOT escaped. */
+    public static function t(string $text, ?string $locale = null): string
+    {
+        return self::strings($locale ?? (string) app(Config::class)->get('locale.code', 'en_GB'))[$text] ?? $text;
+    }
+}

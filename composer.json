@@ -1,0 +1,46 @@
+{
+    "name": "yoolab/newsletter-bridge",
+    "description": "Yoolab Newsletter Bridge for YOOtheme Pro: subscribe the visitors of a Yoolab Bridged Forms form to a newsletter list, with their consent.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.3"
+    },
+    "require-dev": {
+        "laravel/pint": "1.33.0",
+        "pestphp/pest": "5.5.0",
+        "phpstan/phpstan": "2.4.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "NewsletterBridge\\": "modules/newsletterbridge/src/",
+            "NewsletterBridge\\WordPress\\": "modules/newsletterbridge-wordpress/src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "NewsletterBridge\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "lint": "taskset -c 0-7 pint --test",
+        "fix": "taskset -c 0-7 pint",
+        "analyse": "taskset -c 0-7 phpstan analyse --memory-limit=1G",
+        "test": "taskset -c 0-7 pest --testsuite=Unit",
+        "check": [
+            "@lint",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "config": {
+        "platform": {
+            "php": "8.4.28"
+        },
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable"
+}

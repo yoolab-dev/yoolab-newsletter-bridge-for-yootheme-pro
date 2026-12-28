@@ -1,0 +1,9 @@
+{
+    "Newsletter": "Boletín",
+    "Activate AcyMailing and create a list to subscribe the visitors who tick this box.": "Active AcyMailing y cree una lista para suscribir a los visitantes que marquen esta casilla.",
+    "AcyMailing has no sender address yet, so it cannot send its confirmation email. Set the address in AcyMailing first.": "AcyMailing aún no tiene dirección de remitente, por lo que no puede enviar el correo de confirmación. Configure primero la dirección en AcyMailing.",
+    "Visitors who tick this box are subscribed to this AcyMailing list. Say so in the label.": "Los visitantes que marquen esta casilla se suscriben a esta lista de AcyMailing. Indíquelo en la etiqueta.",
+    "Use as the newsletter subscriber's name": "Usar como nombre del suscriptor del boletín",
+    "Install and activate Yoolab Bridged Forms 0.7.0 or newer. Until then, nobody is subscribed.": "Instale y active Yoolab Bridged Forms 0.7.0 o posterior. Hasta entonces, no se suscribe a nadie.",
+    "Install and activate AcyMailing. Until then, nobody is subscribed.": "Instale y active AcyMailing. Hasta entonces, no se suscribe a nadie."
+}

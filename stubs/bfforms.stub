@@ -1,0 +1,38 @@
+<?php
+// Signatures only, for the events of Yoolab Bridged Forms 0.7.0 (its README, "Extend").
+
+namespace Bfforms {
+    final class Events {}
+}
+
+namespace Bfforms\Builder {
+    final class SyncedForm
+    {
+        public readonly string $provider;
+        public readonly string $formId;
+        /** @var list<array{ids: list<string>, kind: string, props: array<string, mixed>}> */
+        public readonly array $fields;
+    }
+}
+
+namespace Bfforms\Schema {
+    final class Field
+    {
+        public readonly string $id;
+        public readonly string $type;
+    }
+}
+
+namespace Bfforms\Submit {
+    final class Submission
+    {
+        public readonly string $id;
+        public readonly string $provider;
+        public readonly string $formId;
+        /** @var list<\Bfforms\Schema\Field> */
+        public readonly array $fields;
+        /** @var array<string, string|list<string>> */
+        public readonly array $values;
+        public function consented(string $fieldId): bool {}
+    }
+}

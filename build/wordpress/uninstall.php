@@ -1,0 +1,30 @@
+<?php
+
+/**
+ * Runs when the plugin is deleted from Plugins. Removes its own data only: which form subscribes to
+ * which list, and the resend timers. Subscribers and lists belong to AcyMailing and stay.
+ */
+
+defined('WP_UNINSTALL_PLUGIN') || exit();
+
+$newsletterbridgeUninstallSite = static function (): void {
+    global $wpdb;
+
+    delete_option('newsletterbridge_forms');
+    foreach (['_transient_newsletterbridge_', '_transient_timeout_newsletterbridge_'] as $prefix) {
+        $wpdb->query($wpdb->prepare(
+            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+            $wpdb->esc_like($prefix) . '%',
+        ));
+    }
+};
+
+if (is_multisite()) {
+    foreach (get_sites(['fields' => 'ids', 'number' => 0]) as $newsletterbridgeSiteId) {
+        switch_to_blog((int) $newsletterbridgeSiteId);
+        $newsletterbridgeUninstallSite();
+        restore_current_blog();
+    }
+} else {
+    $newsletterbridgeUninstallSite();
+}

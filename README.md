@@ -1,0 +1,69 @@
+# Yoolab Newsletter Bridge for YOOtheme Pro
+
+Let the visitors of a form built with [Yoolab Bridged Forms](https://github.com/yoolab-dev/yoolab-bridged-forms-for-yootheme-pro)
+join your newsletter: they tick a box, and they are on the list.
+
+- **Status:** in development, no release yet. WordPress only; Joomla is planned.
+- **Needs:** YOOtheme Pro 5.0 (5.0.60 or newer), Yoolab Bridged Forms 0.7.0 or newer, AcyMailing (the free edition is enough), WordPress 6.4 or newer, PHP 8.3 or newer.
+- **Form plugins:** the ones Bridged Forms writes to: Gravity Forms, Contact Form 7, WPForms.
+- **Licence:** MIT. YOOtheme Pro, AcyMailing and the form plugins are not included; see `NOTICE`.
+
+## Set it up
+
+1. In AcyMailing, finish its first-run screen (it asks for the **sender address**) and create a list.
+2. In the YOOtheme builder, open your **Form** element and add a field of type **Consent**. Say what it
+   does in its label, for example "Send me the newsletter".
+3. In that field, choose the list under **Newsletter**.
+4. Optional: in the field that asks for the name, tick **Use as the newsletter subscriber's name**.
+5. Save the layout.
+
+The address comes from the form's first email field. There is nothing else to map.
+
+## What happens when a visitor sends the form
+
+| Visitor | Result |
+|---|---|
+| Did not tick the box, or ticked another one ("I accept the terms") | Not subscribed |
+| New address | Subscribed; AcyMailing sends its confirmation email if your site asks for one (its default) |
+| Waiting for confirmation | The email is sent again, at most once in 15 minutes |
+| Already a confirmed subscriber | AcyMailing's rule "who may change a subscription" decides. By default nobody can through a form, so someone who left is not signed up again by a stranger. The same rule stops a subscriber from joining a second list through a form |
+
+The form itself is never affected: if AcyMailing is off or fails, the entry is saved as usual and the
+visitor sees the usual message. The reason is written to the PHP error log, one JSON line per attempt
+(`"plugin":"newsletterbridge"`), without the address.
+
+## Good to know
+
+- Forms saved before this plugin was installed need one more save after you choose the list.
+- AcyMailing sends with its own mail settings, not through `wp_mail()`: an SMTP plugin does not cover it.
+- Not covered: Bridged Forms' embed mode and Bridged Form elements bound to a form made in the plugin.
+
+## Layout
+
+```
+modules/newsletterbridge/            core: the two settings, consent, AcyMailing. No WordPress calls
+modules/newsletterbridge-wordpress/  storage, resend limit and notices
+build/wordpress/                     plugin entry files (from the YOOtheme Starter Plugin, MIT; see NOTICE)
+stubs/                               signatures for PHPStan only
+```
+
+## Develop
+
+Requires PHP ≥ 8.3 and Composer.
+
+```bash
+composer install
+composer check                       # pint --test, phpstan (level 8), pest
+bin/build.sh all 0.0.0-dev           # dist/*.zip and SHA256SUMS
+```
+
+End-to-end test: [`tests/e2e/README.md`](tests/e2e/README.md).
+
+## Not affiliated
+
+YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with, endorsed by
+or sponsored by YOOtheme GmbH or AcyMailing.
+
+## License
+
+MIT; see `LICENSE` and `NOTICE`.

@@ -1,0 +1,17 @@
+Yoolab Newsletter Bridge for YOOtheme Pro
+Licensed under the MIT License (see LICENSE).
+
+Third-party material
+--------------------
+
+YOOtheme Starter Plugin / starter-utils (https://github.com/yootheme/starter-plugin)
+Copyright (c) YOOtheme GmbH — MIT License.
+Used: plugin entry file structure (build/wordpress/yoolab-newsletter-bridge-for-yootheme-pro.php).
+
+This package does not include YOOtheme Pro, Yoolab Bridged Forms or AcyMailing. Each must be installed
+separately; none of their files may be committed to this repository. AcyMailing (GPL-3.0) is used only
+through its public PHP classes; none of its code is copied here.
+
+YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. AcyMailing belongs to its owner. This project
+is not affiliated with, endorsed by or sponsored by either; the names are used only to say what it works
+with.

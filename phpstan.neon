@@ -1,0 +1,23 @@
+parameters:
+    level: 8
+    # The plugin floor (composer.json "php": ">=8.3"): newer syntax is an error even on PHP 8.4.
+    phpVersion: 80300
+    paths:
+        - modules/newsletterbridge/src
+        - modules/newsletterbridge/bootstrap.php
+        - modules/newsletterbridge-wordpress/src
+        - modules/newsletterbridge-wordpress/bootstrap.php
+        - build/wordpress
+    # Empty in the stub, real at runtime.
+    dynamicConstantNames:
+        - WP_PLUGIN_DIR
+    stubFiles:
+        - stubs/yootheme.stub
+        - stubs/wordpress.stub
+        - stubs/acymailing.stub
+        - stubs/bfforms.stub
+    scanFiles:
+        - stubs/yootheme.stub
+        - stubs/wordpress.stub
+        - stubs/acymailing.stub
+        - stubs/bfforms.stub

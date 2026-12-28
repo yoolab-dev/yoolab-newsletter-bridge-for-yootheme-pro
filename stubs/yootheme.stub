@@ -1,0 +1,28 @@
+<?php
+// Signatures only, written from YOOtheme Pro 5.0's public API. Never copy YOOtheme code here.
+
+namespace YOOtheme;
+
+class Application
+{
+    public static function getInstance(): static {}
+    public function load(string $files): static {}
+}
+
+class Config
+{
+    public function get(string $index, mixed $default = null): mixed {}
+}
+
+class Translator
+{
+    public function getLocale(): string {}
+    public function addResource(string $resource): static {}
+}
+
+/**
+ * @template T of object
+ * @param class-string<T> $id
+ * @return T
+ */
+function app(string $id): object {}

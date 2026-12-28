@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+use NewsletterBridge\FormFieldSettings;
+use NewsletterBridge\I18n;
+use NewsletterBridge\Tests\Support\FakeProvider;
+
+require_once dirname(__DIR__) . '/Support/fakes.php';
+
+function nbType(FakeProvider $provider, string $name = 'bfforms_input'): array
+{
+    return (new FormFieldSettings($provider))->handle(['name' => $name, 'fields' => [], 'fieldset' => ['default' => ['fields' => [['title' => 'Content', 'fields' => ['label']]]]]]);
+}
+
+it('adds the two settings to the Form field element only', function () {
+    $type = nbType(new FakeProvider());
+    expect($type['fieldset']['default']['fields'][0]['fields'])->toBe(['label', 'newsletter_list', 'newsletter_name'])
+        ->and($type['fields']['newsletter_list']['options'])->toBe(['None' => '', 'News (#3)' => 'acymailing:3', 'News (#4)' => 'acymailing:4'])
+        ->and(nbType(new FakeProvider(), 'headline')['fields'])->toBe([]);
+});
+
+it('leaves an element it does not recognise untouched', function () {
+    $type = ['name' => 'bfforms_input', 'fields' => []];
+    expect((new FormFieldSettings(new FakeProvider()))->handle($type))->toBe($type);
+});
+
+it('says what to do first', function (bool $available, bool $canSend, string $text) {
+    $provider = new FakeProvider();
+    [$provider->available, $provider->canSend] = [$available, $canSend];
+    expect(nbType($provider)['fields']['newsletter_list']['description'])->toContain($text);
+})->with([[false, false, 'Activate AcyMailing'], [true, false, 'no sender address'], [true, true, 'Say so in the label']]);
+
+/** Every text the plugin shows, read from the source. @return list<string> */
+function nbTexts(): array
+{
+    $modules = dirname(__DIR__, 2) . '/modules';
+    $code = file_get_contents("{$modules}/newsletterbridge/src/FormFieldSettings.php") . file_get_contents("{$modules}/newsletterbridge-wordpress/src/Notices.php");
+    $literals = array_filter(token_get_all($code), fn(mixed $t): bool => is_array($t) && $t[0] === T_CONSTANT_ENCAPSED_STRING);
+    $texts = array_map(fn(array $t): string => stripslashes(substr($t[1], 1, -1)), $literals);
+
+    // A sentence, or the one-word label; not markup.
+    return array_values(array_unique(array_filter($texts, fn(string $s): bool => preg_match('/^[A-Z][^<]* |^Newsletter$/', $s) === 1)));
+}
+
+it('translates every text it shows, and nothing else', function (string $locale) {
+    $texts = nbTexts();
+    $keys = array_keys(I18n::strings($locale));
+    sort($texts);
+    sort($keys);
+    expect($texts)->toHaveCount(7)->and($keys)->toBe($texts);
+})->with(['pt_BR', 'de_DE', 'es_ES', 'fr_FR']);
+
+it('falls back to English, and takes plain locale codes only', function () {
+    expect(I18n::t('Newsletter', 'xx_XX'))->toBe('Newsletter')
+        ->and(I18n::file('../languages/pt_BR'))->toBeNull();
+});
