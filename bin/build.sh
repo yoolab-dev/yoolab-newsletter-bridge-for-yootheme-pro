@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Builds the installable package into dist/: yoolab-newsletter-bridge-for-yootheme-pro-<cms>-<version>.zip.
-# WordPress only for now.
+# Builds installable packages into dist/: yoolab-newsletter-bridge-for-yootheme-pro-<cms>-<version>.zip.
+# The WordPress zip installs into its slug folder, the Joomla one into plugins/system/newsletterbridge.
 #
-# Usage: bin/build.sh [wordpress|all] [version]   (default: all, 0.0.0-dev)
+# The Joomla build also writes newsletterbridge-joomla-update.xml, Joomla's update feed: attach it to every
+# GitHub release, or installed sites never hear about it. Its name never changes.
+#
+# Usage: bin/build.sh [wordpress|joomla|all] [version]   (default: all, 0.0.0-dev)
 #
 # Reproducible: dates and file times come from the last commit and entries are sorted, so the
 # same commit gives the same zip bytes.
@@ -48,7 +51,7 @@ stage() {
     cp -R "$root/build/$cms/." "$dir/"
     while IFS= read -r -d '' file; do
         sed -i -e "s/{{VERSION}}/$version/g" -e "s/{{DATE}}/$date/g" "$file"
-    done < <(grep -rlZ '{{VERSION}}\|{{DATE}}' "$dir" --include='*.php' || true)
+    done < <(grep -rlZ '{{VERSION}}\|{{DATE}}' "$dir" --include='*.php' --include='*.xml' || true)
 
     # No runtime dependencies: this only writes vendor/autoload.php for the plugin's classes.
     # The root version is pinned: Composer would otherwise record the branch or tag name, and the
@@ -65,15 +68,52 @@ stage() {
     echo "build: $dist/$slug-$cms-$version.zip"
 }
 
+# update_xml: the feed the manifest's <updateservers> points to. Minimums match build/joomla/script.php,
+# which also checks the patch versions (5.4.12 / 6.2.2) that the feed cannot express.
+update_xml() {
+    local zip="$slug-joomla-$version.zip"
+    local repo="https://github.com/yoolab-dev/$slug/releases"
+    local sha
+    sha="$(sha512sum "$dist/$zip" | cut -d' ' -f1)"
+    cat >"$dist/newsletterbridge-joomla-update.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<updates>
+    <update>
+        <name>System - Yoolab Newsletter Bridge for YOOtheme Pro</name>
+        <description>Yoolab Newsletter Bridge for YOOtheme Pro $version</description>
+        <element>newsletterbridge</element>
+        <type>plugin</type>
+        <folder>system</folder>
+        <client>site</client>
+        <version>$version</version>
+        <infourl title="Release notes">$repo/tag/v$version</infourl>
+        <downloads>
+            <downloadurl type="full" format="zip">$repo/download/v$version/$zip</downloadurl>
+        </downloads>
+        <sha512>$sha</sha512>
+        <targetplatform name="joomla" version="(5\.4|6\.\d)"/>
+        <php_minimum>8.3</php_minimum>
+    </update>
+</updates>
+XML
+    echo "build: $dist/newsletterbridge-joomla-update.xml"
+}
+
 case "$target" in
     wordpress) stage wordpress "$slug" newsletterbridge newsletterbridge-wordpress ;;
+    joomla)
+        stage joomla newsletterbridge newsletterbridge newsletterbridge-joomla
+        update_xml
+        ;;
     all)
         stage wordpress "$slug" newsletterbridge newsletterbridge-wordpress
-        (cd "$dist" && sha256sum "$slug-wordpress-$version.zip" > SHA256SUMS)
+        stage joomla newsletterbridge newsletterbridge newsletterbridge-joomla
+        update_xml
+        (cd "$dist" && sha256sum "$slug-wordpress-$version.zip" "$slug-joomla-$version.zip" newsletterbridge-joomla-update.xml > SHA256SUMS)
         echo "build: $dist/SHA256SUMS"
         ;;
     *)
-        echo "build: unknown target '$target' (wordpress|all)" >&2
+        echo "build: unknown target '$target' (wordpress|joomla|all)" >&2
         exit 2
         ;;
 esac

@@ -1,5 +1,5 @@
 # Static checks, unit tests and package build. The browser e2e suite needs YOOtheme Pro (commercial)
-# in a WordPress sandbox, so it runs locally only (tests/e2e/README.md).
+# in a WordPress/Joomla sandbox, so it runs locally only (tests/e2e/README.md).
 name: ci
 
 on:
@@ -36,5 +36,5 @@ jobs:
       - name: Lint, static analysis, unit tests
         run: composer check
 
-      - name: Build the package
+      - name: Build both packages
         run: bin/build.sh all 0.0.0-ci

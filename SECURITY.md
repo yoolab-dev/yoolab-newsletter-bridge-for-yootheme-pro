@@ -3,7 +3,7 @@
 Please report vulnerabilities **privately**, never in a public issue.
 
 - Use the repository's private vulnerability reporting: "Security" tab, then "Report a vulnerability".
-- Include the affected version, the YOOtheme Pro, Yoolab Bridged Forms and AcyMailing versions, and the
+- Include the affected version, the CMS (WordPress / Joomla), the YOOtheme Pro, Yoolab Bridged Forms and AcyMailing versions, and the
   steps to reproduce.
 
 You will get an acknowledgement within 7 days. Fixes are released as patch versions and credited
@@ -18,7 +18,7 @@ unless you ask otherwise.
 - **An address typed into a public form proves nothing.** An existing subscriber's name is never changed,
   and AcyMailing's own rule decides whether their subscription may change. One address gets at most one
   confirmation email from this plugin in 15 minutes.
-- **Data:** which form subscribes to which list is stored in one WordPress option and is never in the page.
+- **Data:** which form subscribes to which list is stored in one WordPress option or one Joomla table, and is never in the page.
   Subscribers are stored by AcyMailing only. The log holds ids and outcomes, never an address, a name or an
   error message. The plugin sets no cookies and makes no external requests.
 - **Confirmation (double opt-in)** is AcyMailing's setting. This plugin does not change it.

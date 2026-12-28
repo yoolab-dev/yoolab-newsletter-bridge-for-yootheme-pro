@@ -14,6 +14,7 @@
     "autoload": {
         "psr-4": {
             "NewsletterBridge\\": "modules/newsletterbridge/src/",
+            "NewsletterBridge\\Joomla\\": "modules/newsletterbridge-joomla/src/",
             "NewsletterBridge\\WordPress\\": "modules/newsletterbridge-wordpress/src/"
         }
     },

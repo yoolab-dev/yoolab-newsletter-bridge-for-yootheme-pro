@@ -3,9 +3,9 @@
 Let the visitors of a form built with [Yoolab Bridged Forms](https://github.com/yoolab-dev/yoolab-bridged-forms-for-yootheme-pro)
 join your newsletter: they tick a box, and they are on the list.
 
-- **Status:** in development, no release yet. WordPress only; Joomla is planned.
-- **Needs:** YOOtheme Pro 5.0 (5.0.60 or newer), Yoolab Bridged Forms 0.7.0 or newer, AcyMailing (the free edition is enough), WordPress 6.4 or newer, PHP 8.3 or newer.
-- **Form plugins:** the ones Bridged Forms writes to: Gravity Forms, Contact Form 7, WPForms.
+- **Status:** in development, no release yet. WordPress works; the Joomla half is built but has not run with AcyMailing yet.
+- **Needs:** YOOtheme Pro 5.0 (5.0.60 or newer), Yoolab Bridged Forms 0.7.0 or newer, AcyMailing (the free edition is enough), PHP 8.3 or newer, and WordPress 6.4 or newer or Joomla 5.4.12 / 6.2.2 or newer.
+- **Form plugins:** the ones Bridged Forms writes to: Gravity Forms, Contact Form 7, WPForms (WordPress); Convert Forms (Joomla).
 - **Licence:** MIT. YOOtheme Pro, AcyMailing and the form plugins are not included; see `NOTICE`.
 
 ## Set it up
@@ -35,15 +35,15 @@ visitor sees the usual message. The reason is written to the PHP error log, one 
 ## Good to know
 
 - Forms saved before this plugin was installed need one more save after you choose the list.
-- AcyMailing sends with its own mail settings, not through `wp_mail()`: an SMTP plugin does not cover it.
+- AcyMailing sends with its own mail settings, not through `wp_mail()`: an SMTP plugin does not cover it (WordPress).
 - Not covered: Bridged Forms' embed mode and Bridged Form elements bound to a form made in the plugin.
 
 ## Layout
 
 ```
 modules/newsletterbridge/            core: the two settings, consent, AcyMailing. No WordPress calls
-modules/newsletterbridge-wordpress/  storage, resend limit and notices
-build/wordpress/                     plugin entry files (from the YOOtheme Starter Plugin, MIT; see NOTICE)
+modules/newsletterbridge-{wordpress,joomla}/  storage, resend limit and notices
+build/{wordpress,joomla}/            plugin entry files (from the YOOtheme Starter Plugin, MIT; see NOTICE)
 stubs/                               signatures for PHPStan only
 ```
 

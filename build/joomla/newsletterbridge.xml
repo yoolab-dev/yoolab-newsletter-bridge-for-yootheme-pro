@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<extension type="plugin" group="system" method="upgrade">
+    <name>System - Yoolab Newsletter Bridge for YOOtheme Pro</name>
+    <author>Lucas C.S.</author>
+    <authorEmail>lucascs@protonmail.com</authorEmail>
+    <authorUrl>https://github.com/lucascouts</authorUrl>
+    <version>{{VERSION}}</version>
+    <description>Subscribes the visitors of a Yoolab Bridged Forms form to an AcyMailing list when they tick the box. Not affiliated with YOOtheme GmbH or AcyMailing.</description>
+    <creationDate>{{DATE}}</creationDate>
+    <license>MIT</license>
+    <namespace path="src">Joomla\Plugin\System\NewsletterBridge</namespace>
+    <scriptfile>script.php</scriptfile>
+    <files>
+        <folder plugin="newsletterbridge">services</folder>
+        <folder>src</folder>
+        <folder>modules</folder>
+        <folder>sql</folder>
+        <folder>vendor</folder>
+        <filename>LICENSE</filename>
+        <filename>NOTICE</filename>
+    </files>
+    <install>
+        <sql>
+            <file driver="mysql" charset="utf8">sql/install.mysql.sql</file>
+            <file driver="postgresql" charset="utf8">sql/install.postgresql.sql</file>
+        </sql>
+    </install>
+    <uninstall>
+        <sql>
+            <file driver="mysql" charset="utf8">sql/uninstall.mysql.sql</file>
+            <file driver="postgresql" charset="utf8">sql/uninstall.postgresql.sql</file>
+        </sql>
+    </uninstall>
+    <update>
+        <schemas>
+            <schemapath type="mysql">sql/updates/mysql</schemapath>
+            <schemapath type="postgresql">sql/updates/postgresql</schemapath>
+        </schemas>
+    </update>
+    <!-- Joomla's update feed: bin/build.sh writes newsletterbridge-joomla-update.xml, and EVERY GitHub
+         release must attach it, so "latest" names the newest. No spaces or line breaks in <server>. -->
+    <updateservers>
+        <server type="extension" name="Yoolab Newsletter Bridge for YOOtheme Pro">https://github.com/yoolab-dev/yoolab-newsletter-bridge-for-yootheme-pro/releases/latest/download/newsletterbridge-joomla-update.xml</server>
+    </updateservers>
+</extension>

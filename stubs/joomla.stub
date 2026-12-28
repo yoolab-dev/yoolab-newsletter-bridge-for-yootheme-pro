@@ -1,0 +1,170 @@
+<?php
+// Signatures of the Joomla classes this plugin calls (subset), as in Joomla 5.4 and 6.2.
+
+namespace {
+    const JPATH_ADMINISTRATOR = '';
+    const JPATH_PLUGINS = '';
+    const JVERSION = '';
+}
+
+namespace Joomla\DI {
+    interface ServiceProviderInterface
+    {
+        public function register(Container $container): void;
+    }
+
+    class Container
+    {
+        public function set(string $key, mixed $value, bool $shared = false, bool $protected = false): static {}
+        /**
+         * @template T of object
+         * @param class-string<T> $id
+         * @return T
+         */
+        public function get(string $id): object {}
+    }
+}
+
+namespace Joomla\Database {
+    interface QueryInterface
+    {
+        public function select(string $columns): static;
+        public function from(string $table): static;
+        public function delete(?string $table = null): static;
+        public function where(string $condition): static;
+        public function bind(string $key, mixed &$value): static;
+    }
+
+    interface DatabaseInterface
+    {
+        public function getQuery(bool $new = false): QueryInterface;
+        public function setQuery(QueryInterface|string $query): static;
+        public function loadResult(): mixed;
+        public function execute(): mixed;
+        public function quoteName(string $name): string;
+        public function insertObject(string $table, object &$object, ?string $key = null): bool;
+    }
+}
+
+namespace Joomla\Event {
+    interface DispatcherInterface {}
+
+    interface SubscriberInterface
+    {
+        /** @return array<string, string|array{string, int}> */
+        public static function getSubscribedEvents(): array;
+    }
+
+    final class Priority
+    {
+        public const LOW = -100;
+    }
+}
+
+namespace Joomla\Input {
+    class Input
+    {
+        public function getCmd(string $name, ?string $default = null): ?string {}
+    }
+}
+
+namespace Joomla\CMS {
+    class Factory
+    {
+        public static function getContainer(): \Joomla\DI\Container {}
+        public static function getApplication(): \Joomla\CMS\Application\CMSApplication {}
+    }
+}
+
+namespace Joomla\CMS\User {
+    class User
+    {
+        public function authorise(string $action, ?string $assetname = null): bool {}
+    }
+}
+
+namespace Joomla\CMS\Language {
+    class Language
+    {
+        public function getTag(): string {}
+    }
+}
+
+namespace Joomla\CMS\Document {
+    class Document
+    {
+        public function getType(): string {}
+    }
+}
+
+namespace Joomla\CMS\Application {
+    class CMSApplication
+    {
+        public function get(string $name, mixed $default = null): mixed {}
+        public function isClient(string $identifier): bool {}
+        public function getInput(): \Joomla\Input\Input {}
+        public function getIdentity(): ?\Joomla\CMS\User\User {}
+        public function getLanguage(): \Joomla\CMS\Language\Language {}
+        public function getDocument(): \Joomla\CMS\Document\Document {}
+        public function enqueueMessage(string $msg, string $type = 'message'): void {}
+    }
+}
+
+namespace Joomla\CMS\Component {
+    class ComponentHelper
+    {
+        public static function isEnabled(string $option): bool {}
+    }
+}
+
+namespace Joomla\CMS\Cache {
+    class CacheController {}
+
+    interface CacheControllerFactoryInterface
+    {
+        /** @param array<string, mixed> $options */
+        public function createCacheController(string $type = 'output', array $options = []): CacheController;
+    }
+}
+
+namespace Joomla\CMS\Cache\Controller {
+    class OutputController extends \Joomla\CMS\Cache\CacheController
+    {
+        public function get(string $id, ?string $group = null): mixed {}
+        public function store(mixed $data, string $id, ?string $group = null): bool {}
+    }
+}
+
+namespace Joomla\CMS\Extension {
+    interface PluginInterface {}
+}
+
+namespace Joomla\CMS\Plugin {
+    class PluginHelper
+    {
+        public static function isEnabled(string $type, ?string $plugin = null): bool {}
+        /** @return object|array<mixed> */
+        public static function getPlugin(string $type, ?string $plugin = null): object|array {}
+    }
+
+    abstract class CMSPlugin implements \Joomla\CMS\Extension\PluginInterface
+    {
+        /** @param array<string, mixed> $config */
+        public function __construct(\Joomla\Event\DispatcherInterface $dispatcher, array $config = []) {}
+        public function setApplication(\Joomla\CMS\Application\CMSApplication $application): void {}
+        protected function getApplication(): ?\Joomla\CMS\Application\CMSApplication {}
+    }
+}
+
+namespace Joomla\CMS\Installer {
+    class InstallerAdapter {}
+
+    interface InstallerScriptInterface
+    {
+        public function install(InstallerAdapter $adapter): bool;
+        public function update(InstallerAdapter $adapter): bool;
+        public function uninstall(InstallerAdapter $adapter): bool;
+        public function preflight(string $type, InstallerAdapter $adapter): bool;
+        public function postflight(string $type, InstallerAdapter $adapter): bool;
+    }
+}

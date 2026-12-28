@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use NewsletterBridge\FormFieldSettings;
 use NewsletterBridge\I18n;
+use NewsletterBridge\Requirements;
 use NewsletterBridge\Tests\Support\FakeProvider;
 
 require_once dirname(__DIR__) . '/Support/fakes.php';
@@ -35,7 +36,7 @@ it('says what to do first', function (bool $available, bool $canSend, string $te
 function nbTexts(): array
 {
     $modules = dirname(__DIR__, 2) . '/modules';
-    $code = file_get_contents("{$modules}/newsletterbridge/src/FormFieldSettings.php") . file_get_contents("{$modules}/newsletterbridge-wordpress/src/Notices.php");
+    $code = file_get_contents("{$modules}/newsletterbridge/src/FormFieldSettings.php") . file_get_contents("{$modules}/newsletterbridge/src/Requirements.php");
     $literals = array_filter(token_get_all($code), fn(mixed $t): bool => is_array($t) && $t[0] === T_CONSTANT_ENCAPSED_STRING);
     $texts = array_map(fn(array $t): string => stripslashes(substr($t[1], 1, -1)), $literals);
 
@@ -50,6 +51,16 @@ it('translates every text it shows, and nothing else', function (string $locale)
     sort($keys);
     expect($texts)->toHaveCount(7)->and($keys)->toBe($texts);
 })->with(['pt_BR', 'de_DE', 'es_ES', 'fr_FR']);
+
+it('names the first thing to fix', function (bool $events, bool $available, bool $canSend, string $text) {
+    $provider = new FakeProvider();
+    [$provider->available, $provider->canSend] = [$available, $canSend];
+    expect(Requirements::problem($events, $provider, 'pt_BR'))->toContain($text);
+})->with([[false, false, false, 'Bridged Forms 0.7.0'], [true, false, false, 'ative o AcyMailing'], [true, true, false, 'remetente']]);
+
+it('has nothing to say when all is set', function () {
+    expect(Requirements::problem(true, new FakeProvider(), 'pt_BR'))->toBe('');
+});
 
 it('falls back to English, and takes plain locale codes only', function () {
     expect(I18n::t('Newsletter', 'xx_XX'))->toBe('Newsletter')

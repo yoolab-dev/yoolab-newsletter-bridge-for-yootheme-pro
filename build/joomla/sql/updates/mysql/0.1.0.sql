@@ -1,0 +1,1 @@
+-- First version: the table comes from the install file. Joomla records this version, so later updates run only newer files.

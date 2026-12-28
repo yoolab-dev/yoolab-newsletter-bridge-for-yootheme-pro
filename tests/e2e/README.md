@@ -1,4 +1,6 @@
-# End-to-end check (local WordPress)
+# End-to-end checks (local WordPress and Joomla)
+
+## WordPress
 
 `python3 -I tests/e2e/e2e_wp.py [path of the Bridged Forms repository]` runs against that repository's
 own lab, `dev/wordpress/compose.yml` (http://127.0.0.1:8092), with these active:
@@ -14,3 +16,10 @@ It leaves its forms, pages and subscribers in the lab: titles start with "NL", a
 writes to `/tmp/php-mail.txt`, so no email leaves the machine.
 
 Not covered: choosing the list by hand in the YOOtheme editor (checked with playwright-cli), multisite.
+
+## Joomla
+
+`python3 -I tests/e2e/e2e_joomla.py [path of the Bridged Forms repository]` runs against `dev/joomla/compose.yml`
+(http://127.0.0.1:8091) with YOOtheme Pro, Convert Forms, Bridged Forms and this plugin enabled, and **without
+AcyMailing**: storage, the editor's settings, notices, and a form that keeps working. Subscribing on Joomla has
+not been tested yet.

@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- First version, for WordPress and AcyMailing.
+- First version, for WordPress and Joomla, with AcyMailing.
 - A **Newsletter** setting on the Consent field of a Yoolab Bridged Forms form: visitors who tick the box are
   subscribed to the chosen AcyMailing list.
 - A Text or Name field can be used as the subscriber's name.

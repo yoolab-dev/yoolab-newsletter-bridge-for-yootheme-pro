@@ -6,7 +6,8 @@ Third-party material
 
 YOOtheme Starter Plugin / starter-utils (https://github.com/yootheme/starter-plugin)
 Copyright (c) YOOtheme GmbH — MIT License.
-Used: plugin entry file structure (build/wordpress/yoolab-newsletter-bridge-for-yootheme-pro.php).
+Used: plugin entry file structure (build/wordpress/yoolab-newsletter-bridge-for-yootheme-pro.php and
+build/joomla/).
 
 This package does not include YOOtheme Pro, Yoolab Bridged Forms or AcyMailing. Each must be installed
 separately; none of their files may be committed to this repository. AcyMailing (GPL-3.0) is used only

@@ -7,17 +7,27 @@ parameters:
         - modules/newsletterbridge/bootstrap.php
         - modules/newsletterbridge-wordpress/src
         - modules/newsletterbridge-wordpress/bootstrap.php
+        - modules/newsletterbridge-joomla/src
+        - modules/newsletterbridge-joomla/bootstrap.php
         - build/wordpress
+        - build/joomla/src
+        - build/joomla/services
+        - build/joomla/script.php
     # Empty in the stub, real at runtime.
     dynamicConstantNames:
         - WP_PLUGIN_DIR
+        - JPATH_ADMINISTRATOR
+        - JPATH_PLUGINS
+        - JVERSION
     stubFiles:
         - stubs/yootheme.stub
         - stubs/wordpress.stub
+        - stubs/joomla.stub
         - stubs/acymailing.stub
         - stubs/bfforms.stub
     scanFiles:
         - stubs/yootheme.stub
         - stubs/wordpress.stub
+        - stubs/joomla.stub
         - stubs/acymailing.stub
         - stubs/bfforms.stub
