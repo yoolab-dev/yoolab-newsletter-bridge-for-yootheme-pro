@@ -1,9 +1,10 @@
-"""Newsletter Bridge, end to end over HTTP (Joomla), WITHOUT AcyMailing: storage, the editor's settings,
-notices, and a form that keeps working. See README.md here for the lab it needs.
+"""Newsletter Bridge, end to end over HTTP (Joomla): first with AcyMailing switched off (storage, the editor's
+settings, notices, a form that keeps working), then with it on. See README.md here for the lab it needs.
 
     python3 -I tests/e2e/e2e_joomla.py [path of the Bridged Forms repository]
 
-Leaves its form, design and page in the lab ("NL ...").
+Leaves its form, design, page and subscribers in the lab ("NL ..." and *@nl-e2e.test). Switches AcyMailing
+off and on, and gives the container a sendmail that writes to a file.
 """
 import html
 import http.cookiejar
@@ -18,7 +19,8 @@ import urllib.parse
 import urllib.request
 
 FORMS = os.path.abspath(sys.argv[1]) if sys.argv[1:] else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../forms')
-WEB, DB, ROOT = 'bfforms-jm-web-1', 'bfforms-jm-db-1', 'http://127.0.0.1:8091'
+LAB = os.environ.get('LAB', 'bfforms-jm')
+WEB, DB, ROOT = LAB + '-web-1', LAB + '-db-1', 'http://127.0.0.1:' + os.environ.get('PORT', '8091')
 ADMIN = ROOT + '/administrator/index.php'
 SCREEN = ADMIN + '?option=com_ajax&plugin=bfforms&group=system&format=html'
 STARTED = RUN = str(int(time.time()))
@@ -50,6 +52,31 @@ class Client:
         return r.status, r.geturl(), r.read().decode('utf8', 'replace')
 
 
+def acymailing(on):
+    db(f"update jl_extensions set enabled={int(on)} where element='com_acym'")
+
+
+def sh(cmd, **kw):
+    return subprocess.run(['docker', 'exec', '-i', WEB, 'sh', '-c', cmd], capture_output=True, text=True, check=True, **kw).stdout
+
+
+def mail_server(works):
+    sh('cat > /usr/local/bin/mail-sink && chmod 755 /usr/local/bin/mail-sink', input='#!/bin/sh\n' + ('cat >> /tmp/php-mail.txt\n' if works else 'cat > /dev/null\nexit 1\n'))
+
+
+def mails(to):
+    return len(re.findall(r'^To: .*' + re.escape(to), sh('cat /tmp/php-mail.txt'), re.M))
+
+
+def person(email):
+    """name, confirmed, then "list:status" for each list; [] when AcyMailing does not know the address."""
+    row = db(f"select u.name, u.confirmed, group_concat(concat(l.list_id, ':', l.status)) from jl_acym_user u left join jl_acym_user_has_list l on l.user_id=u.id where u.email='{email}' group by u.id")
+    return row.split('\t') if row else []
+
+
+sh('echo "sendmail_path=/usr/local/bin/mail-sink" > /usr/local/etc/php/conf.d/zz-mail-sink.ini; touch /tmp/php-mail.txt; chmod 666 /tmp/php-mail.txt; apachectl graceful 2>/dev/null')
+mail_server(True)
+acymailing(False)
 admin, guest = Client(), Client()
 token = re.search(r'name="([0-9a-f]{32})" value="1"', admin.go(ADMIN)[2]).group(1)
 password = re.search(r'JOOMLA_ADMIN_PASSWORD:\s*(\S+)', open(FORMS + '/dev/joomla/compose.yml', encoding='utf8').read()).group(1)
@@ -91,8 +118,8 @@ canvas(layout)['children'] = [
     row_of('consent', label='I accept the terms', field_required=True), row_of('consent', label='Send me the newsletter', newsletter_list='acymailing:1'),
 ]
 status, _, body = module(layout)
-form = canvas(json.loads(db(f'select content from jl_modules where id={design}')))['props'].get('form_id')
-stored = lambda: json.loads(db(f"select settings from jl_newsletterbridge_forms where form='convertforms:{form}'") or 'null')
+form_id = canvas(json.loads(db(f'select content from jl_modules where id={design}')))['props'].get('form_id')
+stored = lambda: json.loads(db(f"select settings from jl_newsletterbridge_forms where form='convertforms:{form_id}'") or 'null')
 got = stored()
 check('saving stores which box joins which list, and the name field', status == 200 and got and list(got['lists'].values()) == ['acymailing:1'] and len(got['name']) == 1, (status, body, got))
 layout = module()
@@ -104,28 +131,85 @@ ref = json.dumps({'type': 'fragment', 'children': [row_of('bfforms_form_ref', de
 db("update jl_modules set published=0 where title like 'E2E page%' or title like 'NL page%';"
    "insert into jl_modules (title, note, content, ordering, position, published, module, access, showtitle, params, client_id, language) "
    f"values ('NL page {RUN}', '', '{ref}', 1, 'top', 1, 'mod_yootheme_builder', 1, 0, '{{}}', 0, '*'); insert into jl_modules_menu (moduleid, menuid) values (last_insert_id(), 0);")
-page = guest.go(ROOT + '/index.php')[2]
-m = re.search(r'<form[^>]*action="([^"]*bfforms[^"]*)".*?</form>', page, re.S)
-check('the page shows the form, and no list', bool(m) and 'acymailing' not in page and 'newsletter_list' not in page, page[-300:])
-values = []
-for tag in re.findall(r'<input[^>]*>', m.group(0)):
-    n, v = re.search(r'\bname="([^"]*)"', tag), re.search(r'\bvalue="([^"]*)"', tag)
-    if n:
-        n, v = html.unescape(n.group(1)), html.unescape(v.group(1)) if v else ''
-        text = f'nl{RUN}@nl-e2e.test' if 'type="email"' in tag else 'Ada Lovelace'
-        values.append((n, v or '1' if 'type="checkbox"' in tag else text if n.startswith('f[') else v))
-time.sleep(4)
-status, _, body = guest.go(urllib.parse.urljoin(ROOT, html.unescape(m.group(1))), values, {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'})
-check('without AcyMailing the form still works', status == 200 and json.loads(body)['status'] == 'sent', (status, body))
+
+
+def visit():
+    page = guest.go(ROOT + '/index.php')[2]
+    form = re.search(r'<form[^>]*action="([^"]*bfforms[^"]*)".*?</form>', page, re.S)
+    time.sleep(4)  # Bridged Forms refuses a form sent within seconds of being rendered
+    return page, form
+
+
+def send(form, email, name='Ada Lovelace', newsletter=True, terms=True):
+    values, boxes = [], []
+    for tag in re.findall(r'<input[^>]*>', form.group(0)):
+        n, v = re.search(r'\bname="([^"]*)"', tag), re.search(r'\bvalue="([^"]*)"', tag)
+        if n:
+            n, v = html.unescape(n.group(1)), html.unescape(v.group(1)) if v else ''
+            if 'type="checkbox"' in tag:
+                boxes.append((n, v or '1'))
+            else:
+                values.append((n, (email if 'type="email"' in tag else name) if n.startswith('f[') else v))
+    values += boxes[:1] * terms + boxes[1:] * newsletter
+    status, _, body = guest.go(urllib.parse.urljoin(ROOT, html.unescape(form.group(1))), values, {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'})
+    return status, json.loads(body)['status'], body
+
+
+page, form = visit()
+check('the page shows the form, and no list', bool(form) and 'acymailing' not in page and 'newsletter_list' not in page, page[-300:])
+answer = send(form, f'nl{RUN}@nl-e2e.test')
+check('without AcyMailing the form still works', answer[:2] == (200, 'sent'), answer)
 
 canvas(layout)['children'].pop()
 module(layout)
 check('removing the box forgets the form', stored() is None, stored())
 
+# --- with AcyMailing ----------------------------------------------------------------------------
+acymailing(True)
+check('nothing to announce when all is set', 'Newsletter Bridge:' not in admin.go(ADMIN)[2])
+LIST = db("select id from jl_acym_list where type='standard' and active=1 order by id limit 1")
+editor = admin.go(url)[2]
+check('the editor offers the AcyMailing lists', f'acymailing:{LIST}' in editor and 'Activate AcyMailing and create a list' not in editor, url)
+layout = module()
+canvas(layout)['children'].append(row_of('consent', label='Send me the newsletter', newsletter_list=f'acymailing:{LIST}'))
+module(layout)
+check('the box is linked to the list again', list((stored() or {'lists': {}})['lists'].values()) == [f'acymailing:{LIST}'], stored())
+email, plain, refused, gone, nomail = (f'{x}{RUN}@nl-e2e.test' for x in ('ada', 'plain', 'refused', 'gone', 'nomail'))
+form = visit()[1]
+answer = send(form, plain, newsletter=False)
+check('accepting only the terms subscribes nobody', answer[:2] == (200, 'sent') and not person(plain), (answer, person(plain)))
+answer = send(form, refused, terms=False)
+check('a refused form subscribes nobody', answer[0] == 422 and not person(refused), (answer, person(refused)))
+answer = send(form, email)
+check('ticking the newsletter box subscribes, waiting for confirmation', answer[:2] == (200, 'sent') and person(email) == ['Ada Lovelace', '0', f'{LIST}:1'], (answer, person(email)))
+check("AcyMailing's confirmation email goes out, once", mails(email) == 1, mails(email))
+send(form, email, 'Mallory')
+check('signing up again at once keeps the name and sends no second email', person(email)[0] == 'Ada Lovelace' and mails(email) == 1, (person(email), mails(email)))
+kept = sh('grep -rlE "nl-e2e" /var/www/html/cache /var/www/html/administrator/cache || true') + db("select settings from jl_newsletterbridge_forms where settings like '%nl-e2e%'")
+check('the plugin stores no address', not kept, kept)
+sh('rm -rf /var/www/html/cache/newsletterbridge /var/www/html/administrator/cache/newsletterbridge')
+send(form, email, 'Mallory')
+check('later it sends the confirmation again', mails(email) == 2, mails(email))
+link = re.findall(r'https?://[^\s"<>]*confirm[^\s"<>]*', sh('cat /tmp/php-mail.txt').replace('=\n', '').replace('=3D', '='))
+status = guest.go(html.unescape(link[-1]))[0] if link else 0
+check("the link in the email confirms the subscriber", status == 200 and person(email)[1] == '1', (link[-1:], status, person(email)))
+db(f"update jl_acym_user_has_list set status=0 where user_id=(select id from jl_acym_user where email='{email}')")
+answer = send(form, email, 'Mallory')
+check('a stranger cannot re-subscribe someone who left', answer[:2] == (200, 'sent') and person(email) == ['Ada Lovelace', '1', f'{LIST}:0'], (answer, person(email)))
+settings = db(f"select settings from jl_newsletterbridge_forms where form='convertforms:{form_id}'")
+db(f"update jl_newsletterbridge_forms set settings=replace(settings, 'acymailing:{LIST}', 'acymailing:99999') where form='convertforms:{form_id}'")
+answer = send(form, gone)
+check('a list deleted later creates and mails nobody', answer[:2] == (200, 'sent') and not person(gone) and not mails(gone), (answer, person(gone)))
+db(f"update jl_newsletterbridge_forms set settings='{settings}' where form='convertforms:{form_id}'")
+mail_server(False)
+answer = send(form, nomail)
+check('a confirmation email that cannot go out does not reach the visitor', answer[:2] == (200, 'sent') and person(nomail), (answer, person(nomail)))
+mail_server(True)
+
 log = subprocess.run(['docker', 'logs', '--since', STARTED, WEB], capture_output=True, text=True, check=False)
 lines = (log.stdout + log.stderr).splitlines()
 ours = [x for x in lines if '"newsletterbridge"' in x.replace('\\', '')]
-check('the log says why nobody was subscribed, without the address', len(ours) == 1 and 'unavailable' in ours[0] and 'nl-e2e' not in ours[0], ours)
+check('the log has outcomes and no address', all(any(o in x for x in ours) for o in ('unavailable', 'created', 'unchanged', 'refused', 'list_missing', 'confirmation_failed')) and not any('nl-e2e' in x for x in ours), ours[-6:])
 bad = [x for x in lines if re.search(r'PHP (Warning|Fatal|Deprecated|Notice)|listener_error', x)]
 check('no PHP warning or failed listener', not bad, bad[-3:])
 print('failed:', failed)
