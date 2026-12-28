@@ -3,7 +3,7 @@
 Let the visitors of a form built with [Yoolab Bridged Forms](https://github.com/yoolab-dev/yoolab-bridged-forms-for-yootheme-pro)
 join your newsletter: they tick a box, and they are on the list.
 
-- **Status:** in development, no release yet. WordPress works; the Joomla half is built but has not run with AcyMailing yet.
+- **Status:** in development, no release yet. Tested with AcyMailing 11.3.1 (free) on WordPress 7.2, Joomla 6.2.2 and Joomla 5.4.12.
 - **Needs:** YOOtheme Pro 5.0 (5.0.60 or newer), Yoolab Bridged Forms 0.7.0 or newer, AcyMailing (the free edition is enough), PHP 8.3 or newer, and WordPress 6.4 or newer or Joomla 5.4.12 / 6.2.2 or newer.
 - **Form plugins:** the ones Bridged Forms writes to: Gravity Forms, Contact Form 7, WPForms (WordPress); Convert Forms (Joomla).
 - **Licence:** MIT. YOOtheme Pro, AcyMailing and the form plugins are not included; see `NOTICE`.
@@ -36,6 +36,9 @@ visitor sees the usual message. The reason is written to the PHP error log, one 
 
 - Forms saved before this plugin was installed need one more save after you choose the list.
 - AcyMailing sends with its own mail settings, not through `wp_mail()`: an SMTP plugin does not cover it (WordPress).
+- Joomla: install AcyMailing in the administrator, not with Joomla's command line. From there AcyMailing 11.3.1 does
+  not create its own emails, so visitors are subscribed but never receive the confirmation. Installing it again in the
+  administrator repairs that.
 - WordPress network (multisite): activate AcyMailing from Network Admin. Activated with WP-CLI, AcyMailing
   creates its tables on the main site only, and the other sites have no list to choose.
 - A static copy of a WordPress site made with Bifrost works too. A form sent while WordPress is down is delivered

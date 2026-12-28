@@ -39,6 +39,11 @@ WordPress answers, while it is stopped, and when it is back. It needs Go and `np
 ## Joomla
 
 `python3 -I tests/e2e/e2e_joomla.py [path of the Bridged Forms repository]` runs against `dev/joomla/compose.yml`
-(http://127.0.0.1:8091) with YOOtheme Pro, Convert Forms, Bridged Forms and this plugin enabled, and **without
-AcyMailing**: storage, the editor's settings, notices, and a form that keeps working. Subscribing on Joomla has
-not been tested yet.
+(http://127.0.0.1:8091) with YOOtheme Pro, Convert Forms, Bridged Forms, this plugin and AcyMailing (free) enabled.
+Install AcyMailing in the administrator: from Joomla's command line it does not create its confirmation email.
+
+It switches AcyMailing off first (storage, the editor's settings, notices, a form that keeps working), then on
+(sign-up, confirmation email and its link, someone who left, a deleted list, email that cannot go out).
+
+Another lab, for example the Joomla 5.4 one described in that compose file: `LAB=<compose project> PORT=8094`.
+Not covered: the newsletter on a static export of a Joomla site (the event itself is tested in Bridged Forms).
