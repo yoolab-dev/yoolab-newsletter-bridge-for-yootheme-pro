@@ -64,6 +64,8 @@ for site in SITES:
 use Bfforms\Builder\Canvas; use Bfforms\Builder\FormWriters; use Bfforms\WordPress\Definitions\WpDefinitionStore; use YOOtheme\Builder; use function YOOtheme\app;
 global $wpdb; $p = $wpdb->prefix; $name = '""" + f'NL {site} {RUN}' + r"""';
 foreach (['from_name' => 'Lab', 'from_email' => 'lab@nl-e2e.test', 'replyto_name' => 'Lab', 'replyto_email' => 'lab@nl-e2e.test'] as $k => $v) { $wpdb->replace("{$p}acym_configuration", ['name' => $k, 'value' => $v]); }
+// Two fresh sites would give their lists the same id, and a mix-up would not show.
+if (get_current_blog_id() > 1) { $wpdb->insert("{$p}acym_list", ['name' => 'x', 'active' => 1, 'visible' => 1, 'cms_user_id' => 1, 'access' => '', 'description' => '', 'type' => 'standard']); $wpdb->delete("{$p}acym_list", ['id' => $wpdb->insert_id]); }
 $wpdb->insert("{$p}acym_list", ['name' => $name, 'active' => 1, 'visible' => 1, 'cms_user_id' => 1, 'access' => '', 'description' => '', 'type' => 'standard']);
 $list = $wpdb->insert_id;
 $field = fn($kind, $props) => (object) ['type' => Canvas::INPUT, 'props' => (object) (['field_kind' => $kind] + $props)];
