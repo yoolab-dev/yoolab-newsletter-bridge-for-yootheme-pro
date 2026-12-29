@@ -50,7 +50,8 @@ forget() { # <site>: rate limits and recent emails, so that suites can follow ea
     if [[ "$1" == wordpress ]]; then
         sql wordpress "DELETE FROM #__options WHERE option_name LIKE '%\\_bfforms\\_rl%' OR option_name LIKE '%\\_transient%newsletterbridge\\_%'"
     else
-        compose exec -T "$1" rm -rf {,administrator/}cache/{newsletterbridge,bfforms_rl}
+        compose exec -T "$1" rm -rf {,administrator/}cache/newsletterbridge
+        sql "$1" "DELETE FROM #__bfforms_limits"
     fi
 }
 subscribed() { [[ "$(sql "$1" "SELECT COUNT(*) FROM #__acym_user u JOIN #__acym_user_has_list l ON l.user_id = u.id AND l.status = 1 WHERE u.email = '$2'")" == 1 ]]; } # <site> <address>

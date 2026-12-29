@@ -37,7 +37,7 @@ async main => {
       await page.waitForLoadState('load');
       check(`${who}: the form is sent`, answer.status() === 303 && /bf_status=sent/.test(page.url()), [answer.status(), page.url()]);
     }
-    // Without JavaScript, Bridged Forms 0.7.1 shows no message for a form designed in the builder: not ours to check.
+    // Without JavaScript, Bridged Forms 0.7.2 shows no message for a form designed in the builder: not ours to check.
     if (javaScriptEnabled) check(`${who}: the visitor reads the usual message`, /thank|sent|success/i.test(await page.locator('body').innerText()), (await page.locator('body').innerText()).slice(0, 300));
     check(`${who}: no script error`, errors.length === 0, errors);
     await context.close();

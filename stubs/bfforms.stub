@@ -1,5 +1,5 @@
 <?php
-// Signatures only, for the events of Yoolab Bridged Forms 0.7.1 (its README, "Extend").
+// Signatures only, for the events of Yoolab Bridged Forms 0.7.2 (its README, "Extend").
 
 namespace Bfforms {
     final class Events {}

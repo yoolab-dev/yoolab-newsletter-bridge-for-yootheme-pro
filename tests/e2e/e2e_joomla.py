@@ -207,7 +207,8 @@ check('a stranger cannot re-subscribe someone who left', answer[:2] == (200, 'se
 # --- what a stranger could try ------------------------------------------------------------------
 def forget():
     """The site's memory of recent emails and of the form's rate limit."""
-    sh('cd /var/www/html && rm -rf cache/newsletterbridge cache/bfforms_rl administrator/cache/newsletterbridge administrator/cache/bfforms_rl')
+    sh('cd /var/www/html && rm -rf cache/newsletterbridge administrator/cache/newsletterbridge')
+    db('delete from jl_bfforms_limits')
 
 
 forget()
@@ -218,7 +219,7 @@ forget()
 send(form, left, 'Mallory')
 check('nor someone who left before confirming, and they get no email', person(left) == ['Ada Lovelace', '0', f'{LIST}:0'] and mails(left) == 1, (person(left), mails(left)))
 send(form, victim, 'Win a prize at http://evil.example/x')
-check("a stranger's text never travels in the confirmation email", mails(victim) == 1 and 'evil' not in sh('cat /tmp/php-mail.txt'), person(victim))
+check("a stranger's text never travels in the confirmation email", mails(victim) == 1 and 'evil' not in sh('cat /tmp/php-mail.txt').split(victim, 1)[1] and person(victim)[0] == '', person(victim))
 send(form, long, 'Ada ' * 100)
 check('a very long name is cut, not a reason to lose the subscriber', bool(person(long)))
 with concurrent.futures.ThreadPoolExecutor(8) as pool:
