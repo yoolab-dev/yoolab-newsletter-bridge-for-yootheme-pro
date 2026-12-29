@@ -11,7 +11,7 @@ final class AcyMailingComponent
 {
     public static function provider(): AcyMailing
     {
-        return new AcyMailing(self::init(...), new CacheThrottle());
+        return new AcyMailing(self::init(...), new CacheThrottle(), new DatabaseLock());
     }
 
     /** AcyMailing's init.php when the component is installed and enabled, else ''. */

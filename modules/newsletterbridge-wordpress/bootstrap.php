@@ -16,7 +16,7 @@ return [
     ],
 
     'services' => [
-        Provider::class => fn(): Provider => new AcyMailing(AcyMailingPlugin::init(...), new TransientThrottle()),
+        Provider::class => fn(): Provider => new AcyMailing(AcyMailingPlugin::init(...), new TransientThrottle(), new DatabaseLock()),
         SettingsStore::class => fn(): SettingsStore => new OptionStore(),
         Notices::class => fn(Provider $provider): Notices => new Notices($provider),
     ],

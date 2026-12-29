@@ -10,6 +10,12 @@ use Bfforms\Submit\Submission;
 /** Listens to Bridged Forms: remembers what a saved form subscribes to, and subscribes who agreed. */
 final class Subscriptions
 {
+    /** Control characters, markup and tag brackets, addresses, "word.word" in any script's dot, four digits in a row. */
+    private const NO_NAME = '~[\p{Cc}\p{Zl}\p{Zp}<>{}\[\]/\\\\@:]|[\p{L}\p{N}-]{2}[.\x{3002}\x{FF0E}\x{FF61}][\p{L}\p{N}]{2}|(?:\p{N}[ .-]?){4}~u';
+
+    /** Longer than a name, shorter than a message. AcyMailing's column takes 255. */
+    private const NAME_LENGTH = 80;
+
     /** @param \Closure(string, string, array<string, scalar>): void $log level, event, context; never personal data */
     public function __construct(
         private readonly Provider $provider,
@@ -78,16 +84,18 @@ final class Subscriptions
     }
 
     /**
-     * The first email field the visitor filled in.
+     * The form's first email field, as documented. Left empty, nobody is subscribed: the next email field may
+     * ask for somebody else's address, and that person ticked nothing.
      *
      * @param Submission $submission
      */
     private static function email(object $submission): string
     {
         foreach ($submission->fields as $field) {
-            $value = $submission->values[$field->id] ?? '';
-            if ($field->type === 'email' && is_string($value) && trim($value) !== '') {
-                return trim($value);
+            if ($field->type === 'email') {
+                $value = $submission->values[$field->id] ?? '';
+
+                return is_string($value) ? trim($value) : '';
             }
         }
 
@@ -95,6 +103,10 @@ final class Subscriptions
     }
 
     /**
+     * AcyMailing greets with the name, in the subject too, and its confirmation email goes to whatever address
+     * was typed. So a name that could carry a stranger's message (a link, a tag, a phone number, a line break)
+     * is left out; the form entry keeps it.
+     *
      * @param Submission $submission
      * @param list<string> $fields
      */
@@ -102,6 +114,9 @@ final class Subscriptions
     {
         $parts = array_map(static fn(string $id): string|array => $submission->values[$id] ?? '', $fields);
 
-        return trim(implode(' ', array_filter($parts, static fn(string|array $part): bool => is_string($part) && $part !== '')));
+        $name = trim(implode(' ', array_filter($parts, static fn(string|array $part): bool => is_string($part) && $part !== '')));
+
+        // 0 = looked at and clean. Broken UTF-8 gives false.
+        return preg_match(self::NO_NAME, $name) === 0 ? trim(mb_substr($name, 0, self::NAME_LENGTH)) : '';
     }
 }

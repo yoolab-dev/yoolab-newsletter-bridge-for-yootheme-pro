@@ -56,6 +56,7 @@ namespace AcyMailing\Classes {
                 return null;
             }
             $user->id = count(FakeAcyMailing::$users) + 1;
+            $user->active = 1;
             $user->lists = [];
             FakeAcyMailing::$users[$user->email] = $user;
             $this->sendConfirmation($user->id);
@@ -70,6 +71,14 @@ namespace AcyMailing\Classes {
             array_push($user->lists, ...$new);
 
             return $new !== [];
+        }
+
+        public function getUserSubscriptionById(int $userId): array
+        {
+            $user = self::byId($userId);
+            $row = fn(int $status): \Closure => fn(int $id): object => (object) ['id' => (string) $id, 'status' => (string) $status];
+
+            return [...array_map($row(1), $user->lists), ...array_map($row(0), $user->left ?? [])];
         }
 
         public function sendConfirmation(int $userId): void
@@ -112,6 +121,7 @@ namespace {
 
 namespace NewsletterBridge\Tests\Support {
     use NewsletterBridge\FormSettings;
+    use NewsletterBridge\Lock;
     use NewsletterBridge\Outcome;
     use NewsletterBridge\Provider;
     use NewsletterBridge\SettingsStore;
@@ -149,6 +159,19 @@ namespace NewsletterBridge\Tests\Support {
             $this->seen[] = $key;
 
             return true;
+        }
+    }
+
+    final class MemoryLock implements Lock
+    {
+        /** @var list<string> */
+        public array $held = [];
+
+        public function hold(string $key, \Closure $work): mixed
+        {
+            $this->held[] = $key;
+
+            return $work();
         }
     }
 

@@ -3,7 +3,7 @@
 Let the visitors of a form built with [Yoolab Bridged Forms](https://github.com/yoolab-dev/yoolab-bridged-forms-for-yootheme-pro)
 join your newsletter: they tick a box, and they are on the list.
 
-- **Status:** first release, 0.1.0. Tested with AcyMailing 11.3.1 (free) on WordPress 7.2, Joomla 6.2.2 and Joomla 5.4.12.
+- **Status:** 0.1.1. Tested with AcyMailing 11.3.1 (free) on WordPress 7.2, Joomla 6.2.2 and Joomla 5.4.12.
 - **Needs:** YOOtheme Pro 5.0 (5.0.60 or newer), Yoolab Bridged Forms 0.7.0 or newer (with Gravity Forms use 0.7.1 or newer: 0.7.0 could subscribe an address without Gravity Forms' own checks), AcyMailing (the free edition is enough), PHP 8.3 or newer, and WordPress 6.4 or newer or Joomla 5.4.12 / 6.2.2 or newer.
 - **Form plugins:** the ones Bridged Forms writes to: Gravity Forms, Contact Form 7, WPForms (WordPress); Convert Forms (Joomla).
 - **Licence:** MIT. YOOtheme Pro, AcyMailing and the form plugins are not included; see `NOTICE`.
@@ -17,7 +17,9 @@ join your newsletter: they tick a box, and they are on the list.
 4. Optional: in the field that asks for the name, tick **Use as the newsletter subscriber's name**.
 5. Save the layout.
 
-The address comes from the form's first email field. There is nothing else to map.
+The address comes from the form's first email field; if the visitor leaves it empty, nobody is subscribed. There is
+nothing else to map. A name that could carry a message to a stranger (a link, an address, markup, a long number) stays
+out of AcyMailing, because its confirmation email repeats the name.
 
 ## What happens when a visitor sends the form
 
@@ -26,7 +28,7 @@ The address comes from the form's first email field. There is nothing else to ma
 | Did not tick the box, or ticked another one ("I accept the terms") | Not subscribed |
 | New address | Subscribed; AcyMailing sends its confirmation email if your site asks for one (its default) |
 | Waiting for confirmation | The email is sent again, at most once in 15 minutes |
-| Already a confirmed subscriber | AcyMailing's rule "who may change a subscription" decides. By default nobody can through a form, so someone who left is not signed up again by a stranger. The same rule stops a subscriber from joining a second list through a form |
+| Already a confirmed subscriber, or left a list before confirming | AcyMailing's rule "who may change a subscription" decides. By default nobody can through a form, so someone who left is not signed up again by a stranger. The same rule stops a subscriber from joining a second list through a form |
 
 The form itself is never affected: if AcyMailing is off or fails, the entry is saved as usual and the
 visitor sees the usual message. The reason is written to the PHP error log, one JSON line per attempt
