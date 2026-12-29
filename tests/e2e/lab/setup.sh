@@ -93,7 +93,7 @@ joomla() { # <service> <port> <database>
     echo "lab: $1 $(./compose.sh exec -T -u www-data "$1" php cli/joomla.php --version -n | tr -d '\n'), YOOtheme style $(sql "$3" "SELECT id FROM jl_template_styles WHERE template = 'yootheme' AND home = '1'"), AcyMailing mails $(sql "$3" "SELECT COUNT(*) FROM jl_acym_mail WHERE name = 'acy_confirm'")"
 }
 
-taskset -c 0-7 ./compose.sh up -d --build --wait db wordpress joomla joomla54 >/dev/null 2>&1
+./compose.sh up -d --build --wait db wordpress joomla joomla54 >/dev/null 2>&1
 failed=0
 wordpress & wp_pid=$!
 joomla joomla 8831 joomla6 & j6_pid=$!

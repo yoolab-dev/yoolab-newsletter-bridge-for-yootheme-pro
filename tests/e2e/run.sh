@@ -41,7 +41,7 @@ for site in $sites; do
         code="${code//WANTED/$browser}"
         code="${code//RUN/$run}"
         code="${code/\'URL\'/\'"$page"\'}"
-        (cd "$work" && taskset -c 0-7 "$cli" -s="$session" run-code "$code") >"$work/out.txt" 2>&1 || true
+        (cd "$work" && "$cli" -s="$session" run-code "$code") >"$work/out.txt" 2>&1 || true
         if ! json="$(grep -m1 -E '^"\[' "$work/out.txt" | jq -r fromjson)" || [[ -z "$json" ]]; then
             echo "FAIL $site $n: no result"
             head -c 1500 "$work/out.txt"
