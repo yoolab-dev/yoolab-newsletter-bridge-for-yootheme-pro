@@ -19,7 +19,7 @@ source "$(dirname "$self")/lib.sh"
 
 largest() { # <site>: memory of the web server's largest process, swapped parts included, in KB
     # shellcheck disable=SC2016 # expanded in the container
-    compose exec -T "$1" sh -c 'for p in /proc/[0-9]*; do grep -qs apache2 "$p/comm" && awk "/^(RssAnon|VmSwap):/ { s += \$2 } END { print s }" "$p/status"; done' | sort -n | tail -1
+    compose exec -T "$1" sh -c 'for p in /proc/[0-9]*; do grep -qs apache2 "$p/comm" && awk "/^(RssAnon|VmSwap):/ { s += \$2 } END { print s }" "$p/status"; done; true' | sort -n | tail -1
 }
 
 if [[ "${1:-}" == switch ]]; then # <site> <0|1>: also forgets the subscribers and the rate limits of the last attack
