@@ -1,10 +1,11 @@
 """Newsletter Bridge, end to end over HTTP (WordPress). See README.md here for the lab it needs.
 
-    python3 -I tests/e2e/e2e_wp.py [path of the Bridged Forms repository]
+    python3 -I tests/e2e/e2e_wp.py
 
 Leaves its forms, pages and subscribers in the lab ("NL ..." and *@nl-e2e.test). Switches AcyMailing off
 and on, and gives the container a sendmail that writes to a file.
 """
+import concurrent.futures
 import html
 import json
 import os
@@ -16,9 +17,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-FORMS = os.path.abspath(sys.argv[1]) if sys.argv[1:] else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../forms')
-CLI = ['docker', 'compose', '-f', FORMS + '/dev/wordpress/compose.yml', 'run', '--rm', '-T', 'cli', 'wp', '--user=admin']
-WEB = 'bfforms-wp-web-1'
+CLI = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lab/compose.sh'), 'run', '--rm', '-T', 'wp-cli', 'wp', '--user=admin']
+WEB = 'newsletterbridge-lab-wordpress-1'
 RUN = str(int(time.time()))
 failed = 0
 
@@ -81,21 +81,35 @@ foreach (app(FormWriters::class)->active() as $w) {
     $page = wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => "NL page {$w->provider()} {$run}", 'post_content' => wp_slash('<!-- ' . json_encode(['type' => 'layout', 'children' => [['type' => 'section', 'props' => new stdClass(), 'children' => [['type' => 'row', 'children' => [['type' => 'column', 'props' => new stdClass(), 'children' => [['type' => Canvas::REF, 'props' => ['definition' => (string) $id]]]]]]]]]]) . ' -->')]);
     $out['forms'][] = ['provider' => $w->provider(), 'error' => Canvas::find($node)->props['sync_error'] ?? Canvas::find($node)->props->sync_error ?? '', 'page' => get_permalink($page)];
 }
+$w = app(FormWriters::class)->active()[array_key_first(app(FormWriters::class)->active())];
+$id = app(WpDefinitionStore::class)->create("NL friend {$run}", $w->provider());
+$layout = json_decode((string) app(Bfforms\Builder\DefinitionStore::class)->layout((string) $id));
+Canvas::find($layout)->children = [
+    Canvas::row($field('text', ['label' => 'Your name', 'newsletter_name' => true])),
+    Canvas::row($field('email', ['label' => 'Your email (optional)'])),
+    Canvas::row($field('email', ['label' => 'Email of a friend we should invite'])),
+    Canvas::row($field('consent', ['label' => 'Send me the newsletter', 'newsletter_list' => "acymailing:$list"])),
+];
+$node = app(Builder::class)->withParams(['context' => 'save'])->load(json_encode($layout));
+wp_update_post(['ID' => $id, 'post_content' => wp_slash('<!-- ' . json_encode($node, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . ' -->')]);
+$out['friend'] = get_permalink(wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => "NL page friend {$run}", 'post_content' => wp_slash('<!-- ' . json_encode(['type' => 'layout', 'children' => [['type' => 'section', 'props' => new stdClass(), 'children' => [['type' => 'row', 'children' => [['type' => 'column', 'props' => new stdClass(), 'children' => [['type' => Canvas::REF, 'props' => ['definition' => (string) $id]]]]]]]]]]) . ' -->')]));
 echo json_encode($out);
 """)
 check('the Consent field offers the AcyMailing lists', 'acymailing:' + data['list'] in (data['options'] or {}).values(), data)
 LIST = data['list']
 visits = []
-for f in data['forms']:
+for f in data['forms'] + [{'provider': 'friend', 'error': '', 'page': data['friend']}]:
     page = urllib.request.urlopen(f['page'], timeout=30).read().decode()
     m = re.search(r'<form[^>]*action="([^"]*bfforms[^"]*)".*?</form>', page, re.S)
     check(f"{f['provider']}: the page shows the form, and no list id", bool(m) and not f['error'] and 'newsletter_list' not in page and 'acymailing:' not in page, f)
     visits.append((f['provider'], f['page'], html.unescape(m.group(1)), m.group(0)))
+friend = visits.pop()
 time.sleep(4)
 
 
 def submit(visit, email, name, newsletter):
     _, referer, action, form = visit
+    emails = [email] if isinstance(email, str) else list(email)
     values, boxes = [], []
     for tag in re.findall(r'<(?:input|textarea)[^>]*>', form):
         n = re.search(r'\bname="([^"]*)"', tag)
@@ -106,7 +120,7 @@ def submit(visit, email, name, newsletter):
         if 'type="checkbox"' in tag:
             boxes.append((n, v or '1'))
         elif n.startswith('f['):
-            values.append((n, email if 'type="email"' in tag else name))
+            values.append((n, emails.pop(0) if 'type="email"' in tag else name))
         else:
             values.append((n, v))
     values += boxes[:1] + (boxes[1:] if newsletter else [])
@@ -143,6 +157,41 @@ status, body = submit(visit, email, 'Mallory', True)
 got = person(email)
 check('a stranger cannot re-subscribe someone who left', status == 200 and got['lists'] == [{'list_id': LIST, 'status': '0'}] and got['user']['name'] == 'Ada Lovelace', (status, body, got))
 
+# --- what a stranger could try ------------------------------------------------------------------
+FORGET = "$GLOBALS['wpdb']->query(\"DELETE FROM wp_options WHERE option_name LIKE '%\\_newsletterbridge\\_%' OR option_name LIKE '%bfforms\\_rl%'\"); wp_cache_flush(); echo '{}';"
+wp(FORGET)
+invited = f'invited{RUN}@nl-e2e.test'
+status, body = submit(friend, ['', invited], 'Mallory', True)
+check("an empty first address never signs up another field's address", status == 200 and person(invited)['user'] is None and not mails(invited), (status, body, person(invited)))
+
+left = f'left{RUN}@nl-e2e.test'
+submit(visit, left, 'Ada Lovelace', True)
+wp(f"$GLOBALS['wpdb']->query(\"UPDATE wp_acym_user_has_list SET status=0 WHERE user_id=(SELECT id FROM wp_acym_user WHERE email='{left}')\"); echo '{{}}';")
+wp(FORGET)
+submit(visit, left, 'Mallory', True)
+got = person(left)
+check('nor someone who left before confirming, and they get no email', got['lists'] == [{'list_id': LIST, 'status': '0'}] and len(mails(left)) == 1, (got, len(mails(left))))
+
+for i, text in enumerate(('Win 1000 EUR at http://evil.example/x', 'Look: evil.example', 'Hi {subscriber:email}', 'Ada\r\nBcc: x@evil.example')):
+    victim = f'victim{i}{RUN}@nl-e2e.test'
+    status, body = submit(visit, victim, text, True)
+    sent = [m for m in re.split(r'(?m)^To: ', sh('cat /tmp/php-mail.txt')) if m.startswith((victim, f'<{victim}')) or victim in m.split('\n')[0]]
+    check(f"a stranger's text never travels in the confirmation email ({i})", status == 200 and person(victim)['user'] and len(sent) == 1 and 'evil' not in sent[0] and '1000 EUR' not in sent[0], (status, body, sent[:1]))
+wp(FORGET)
+long = f'long{RUN}@nl-e2e.test'
+status, body = submit(visit, long, 'Ada ' * 100, True)
+check('a very long name is cut, not a reason to lose the subscriber', status == 200 and person(long)['user'] is not None, (status, body))
+
+twice = f'twice{RUN}@nl-e2e.test'
+with concurrent.futures.ThreadPoolExecutor(8) as pool:
+    answers = list(pool.map(lambda _: submit(visit, twice, 'Ada Lovelace', True)[0], range(8)))
+check('eight clicks at once: one subscriber, one email', set(answers) == {200} and len(person(twice)['lists']) == 1 and len(mails(twice)) == 1, (answers, person(twice), len(mails(twice))))
+wp(FORGET)
+with concurrent.futures.ThreadPoolExecutor(8) as pool:
+    answers = list(pool.map(lambda _: submit(visit, twice, 'Ada Lovelace', True)[0], range(8)))
+check('and later, eight at once: one more email', len(mails(twice)) == 2, (answers, len(mails(twice))))
+wp(FORGET)
+
 gone = wp("$w = $GLOBALS['wpdb']; $w->insert('wp_acym_list', ['name' => 'NL temporary', 'active' => 1, 'visible' => 1, 'cms_user_id' => 1, 'access' => '', 'description' => '', 'type' => 'standard']); echo json_encode(['id' => $w->insert_id]);")['id']
 key = wp("$all = get_option('newsletterbridge_forms'); echo json_encode(['k' => array_key_last(array_filter($all, fn($k) => str_starts_with($k, '" + visits[1][0] + ":'), ARRAY_FILTER_USE_KEY))]);")['k']
 swap = "$all = get_option('newsletterbridge_forms'); $f = array_key_first($all['%s']['lists']); $all['%s']['lists'][$f] = 'acymailing:%s'; update_option('newsletterbridge_forms', $all, false); echo '{}';"
@@ -162,6 +211,11 @@ SENDER = "$GLOBALS['wpdb']->update('wp_acym_configuration', ['value' => '%s'], [
 wp(SENDER % '')
 check('the admin is told that AcyMailing has no sender', 'no sender address' in wp(NOTICE % 'plugins')['n'])
 wp(SENDER % 'lab@nl-e2e.test')
+MAIN = '/var/www/html/wp-content/plugins/yoolab-bridged-forms-for-yootheme-pro/yoolab-bridged-forms-for-yootheme-pro.php'
+forms_version = re.search(r'Version: (\S+)', sh(f'cat {MAIN}')).group(1)
+sh(f"sed -i 's/Version: {forms_version}/Version: 0.7.0/' {MAIN}")
+check('the admin is told that Bridged Forms 0.7.0 is too old', 'Update Yoolab Bridged Forms to 0.7.1' in wp(NOTICE % 'plugins')['n'])
+sh(f"sed -i 's/Version: 0.7.0/Version: {forms_version}/' {MAIN}")
 
 subprocess.run(CLI + ['plugin', 'deactivate', 'acymailing'], capture_output=True, check=True)
 check('the admin is told that AcyMailing is off, on two screens only', 'activate AcyMailing' in wp(NOTICE % 'dashboard')['n'] and 'Newsletter Bridge' not in wp(NOTICE % 'edit-post')['n'])
@@ -173,7 +227,10 @@ check('and nobody is subscribed', person(f'off{RUN}@nl-e2e.test')['user'] is Non
 log = subprocess.run(['docker', 'logs', '--since', STARTED, WEB], capture_output=True, text=True, check=False)
 lines = [x for x in (log.stdout + log.stderr).splitlines() if '"newsletterbridge"' in x.replace(chr(92), '')]
 check('the log has outcomes and no address', all(any(o in x for x in lines) for o in ('created', 'refused', 'confirmation_failed', 'list_missing', 'unavailable')) and not any('nl-e2e' in x for x in lines), lines[-3:])
+check('no other log line has an address either', not any('nl-e2e' in x for x in (log.stdout + log.stderr).splitlines()), [x for x in (log.stdout + log.stderr).splitlines() if 'nl-e2e' in x][:3])
 bad = [x for x in (log.stdout + log.stderr).splitlines() if re.search(r'PHP (Warning|Fatal|Deprecated|Notice)|listener_error', x)]
 check('no PHP warning or failed listener', not bad, bad[-3:])
+for v in visits:
+    print('page', v[1])
 print('failed:', failed)
 sys.exit(1 if failed else 0)
