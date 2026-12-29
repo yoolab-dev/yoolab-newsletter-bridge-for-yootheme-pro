@@ -132,6 +132,15 @@ it('logs a provider that is off or fails, and never what it said', function () {
         ->and(json_encode($this->log))->not->toContain('ada@x.test', 'Lovelace');
 });
 
+it('keeps what a newsletter tool prints out of the form\'s answer', function (?Throwable $fault) {
+    $this->subscriptions->synced($this->form);
+    $this->provider->prints = '<br><b>Warning</b> ada@x.test';
+    $this->provider->throws = $fault;
+    ob_start();
+    $this->subscriptions->submitted(($this->submit)(['4']));
+    expect(ob_get_clean())->toBe('')->and($this->provider->calls)->toHaveCount(1);
+})->with(['works' => [null], 'fails' => [new Error('x')]]);
+
 it('survives a stored value it did not write', function (mixed $stored) {
     $this->store->data['gf:17'] = $stored;
     $this->subscriptions->submitted(($this->submit)(['4']));

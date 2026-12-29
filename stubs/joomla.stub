@@ -43,6 +43,7 @@ namespace Joomla\Database {
         public function getServerType(): string;
         public function execute(): mixed;
         public function quoteName(string $name): string;
+        public function updateObject(string $table, object &$object, string $key, bool $nulls = false): bool;
         public function insertObject(string $table, object &$object, ?string $key = null): bool;
     }
 }
@@ -150,7 +151,7 @@ namespace Joomla\CMS\Plugin {
 
     abstract class CMSPlugin implements \Joomla\CMS\Extension\PluginInterface
     {
-        /** @param array<string, mixed> $config */
+        /** @param array<mixed> $config */
         public function __construct(\Joomla\Event\DispatcherInterface $dispatcher, array $config = []) {}
         public function setApplication(\Joomla\CMS\Application\CMSApplication $application): void {}
         protected function getApplication(): ?\Joomla\CMS\Application\CMSApplication {}

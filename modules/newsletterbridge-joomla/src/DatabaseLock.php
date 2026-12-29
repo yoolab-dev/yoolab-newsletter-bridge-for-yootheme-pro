@@ -16,8 +16,8 @@ final class DatabaseLock implements Lock
 
     public function hold(string $key, \Closure $work): mixed
     {
-        // Keyed hash: the key holds an address. The site's own secret keeps sites on one server apart.
-        $name = 'newsletterbridge_' . substr(hash_hmac('sha256', $key, (string) Factory::getApplication()->get('secret')), 0, 40);
+        // The site's own secret in the hash keeps sites on one server apart. MySQL takes 64 characters.
+        $name = 'newsletterbridge_' . substr(KeyedHash::of($key), 0, 40);
         self::query("GET_LOCK('{$name}', " . self::WAIT_SECONDS . ')');
         try {
             return $work();

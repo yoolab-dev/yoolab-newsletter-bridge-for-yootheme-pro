@@ -8,9 +8,11 @@
 defined('WP_UNINSTALL_PLUGIN') || exit();
 
 $newsletterbridgeUninstallSite = static function (): void {
-    global $wpdb;
-
     delete_option('newsletterbridge_forms');
+    $wpdb = $GLOBALS['wpdb'] ?? null;
+    if (!$wpdb instanceof wpdb) {
+        return;
+    }
     foreach (['_transient_newsletterbridge_', '_transient_timeout_newsletterbridge_'] as $prefix) {
         $wpdb->query($wpdb->prepare(
             "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",

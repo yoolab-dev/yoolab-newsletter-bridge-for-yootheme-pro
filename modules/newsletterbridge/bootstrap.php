@@ -12,12 +12,12 @@ defined('ABSPATH') || defined('_JEXEC') || exit();
 return [
     'events' => [
         // Before YOOtheme sends its locales to the editor (priority -20).
-        'customizer.init' => [EditorTranslations::class => '@handle'],
+        'customizer.init' => [Listeners::class => 'editor'],
         // Only when the element types are sent to the editor, never on a page view.
-        'builder.type' => [FormFieldSettings::class => '@handle'],
-        // Yoolab Bridged Forms 0.7.0 or newer; without it these never fire.
-        'bfforms.synced' => [Subscriptions::class => '@synced'],
-        'bfforms.submitted' => [Subscriptions::class => '@submitted'],
+        'builder.type' => [Listeners::class => 'fieldType'],
+        // Yoolab Bridged Forms 0.7.1 or newer; without it these never fire.
+        'bfforms.synced' => [Listeners::class => 'synced'],
+        'bfforms.submitted' => [Listeners::class => 'submitted'],
     ],
 
     'services' => [

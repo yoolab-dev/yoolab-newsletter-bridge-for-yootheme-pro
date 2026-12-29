@@ -24,12 +24,21 @@ final class I18n
         $file = self::file($locale);
         $strings = $file === null ? [] : json_decode((string) file_get_contents($file), true);
 
-        return is_array($strings) ? array_filter($strings, is_string(...)) : [];
+        $texts = [];
+        foreach (is_array($strings) ? $strings : [] as $text => $translation) {
+            if (is_string($translation)) {
+                $texts[(string) $text] = $translation;
+            }
+        }
+
+        return $texts;
     }
 
     /** The text in the site's language, or in English. NOT escaped. */
     public static function t(string $text, ?string $locale = null): string
     {
-        return self::strings($locale ?? (string) app(Config::class)->get('locale.code', 'en_GB'))[$text] ?? $text;
+        $locale ??= app(Config::class)->get('locale.code', 'en_GB');
+
+        return self::strings(is_string($locale) ? $locale : 'en_GB')[$text] ?? $text;
     }
 }

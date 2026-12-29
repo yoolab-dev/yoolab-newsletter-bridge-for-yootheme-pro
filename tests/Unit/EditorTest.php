@@ -49,17 +49,25 @@ it('translates every text it shows, and nothing else', function (string $locale)
     $keys = array_keys(I18n::strings($locale));
     sort($texts);
     sort($keys);
-    expect($texts)->toHaveCount(7)->and($keys)->toBe($texts);
+    expect($texts)->toHaveCount(9)->and($keys)->toBe($texts);
 })->with(['pt_BR', 'de_DE', 'es_ES', 'fr_FR']);
 
-it('names the first thing to fix', function (bool $events, bool $available, bool $canSend, string $text) {
+it('names the first thing to fix', function (?string $forms, bool $available, bool $canSend, string $text) {
     $provider = new FakeProvider();
     [$provider->available, $provider->canSend] = [$available, $canSend];
-    expect(Requirements::problem($events, $provider, 'pt_BR'))->toContain($text);
-})->with([[false, false, false, 'Bridged Forms 0.7.0'], [true, false, false, 'ative o AcyMailing'], [true, true, false, 'remetente']]);
+    expect(Requirements::problem($forms, $provider, 'pt_BR'))->toContain($text);
+})->with([[null, false, false, 'Instale e ative o Yoolab Bridged Forms 0.7.1'], ['0.7.0', true, true, 'Atualize o Yoolab Bridged Forms'], ['0.7.1', false, false, 'ative o AcyMailing'], ['0.10.0', true, false, 'remetente']]);
 
 it('has nothing to say when all is set', function () {
-    expect(Requirements::problem(true, new FakeProvider(), 'pt_BR'))->toBe('');
+    expect(Requirements::problem('0.7.1', new FakeProvider(), 'pt_BR'))->toBe('');
+});
+
+it('keeps the settings in the editor when AcyMailing breaks, and tells the administrator', function () {
+    ini_set('error_log', '/dev/null');
+    $provider = new FakeProvider();
+    $provider->broken = new Error('Table is gone');
+    expect(nbType($provider)['fields'])->toHaveKeys(['newsletter_list', 'newsletter_name'])
+        ->and(Requirements::problem('0.7.1', $provider, 'pt_BR'))->toContain('não responde como esperado');
 });
 
 it('falls back to English, and takes plain locale codes only', function () {

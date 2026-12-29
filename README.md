@@ -3,8 +3,8 @@
 Let the visitors of a form built with [Yoolab Bridged Forms](https://github.com/yoolab-dev/yoolab-bridged-forms-for-yootheme-pro)
 join your newsletter: they tick a box, and they are on the list.
 
-- **Status:** 0.1.1. Tested with AcyMailing 11.3.1 (free) on WordPress 7.2, Joomla 6.2.2 and Joomla 5.4.12.
-- **Needs:** YOOtheme Pro 5.0 (5.0.60 or newer), Yoolab Bridged Forms 0.7.0 or newer (with Gravity Forms use 0.7.1 or newer: 0.7.0 could subscribe an address without Gravity Forms' own checks), AcyMailing (the free edition is enough), PHP 8.3 or newer, and WordPress 6.4 or newer or Joomla 5.4.12 / 6.2.2 or newer.
+- **Status:** 0.2.0. Tested with AcyMailing 11.3.1 (free) on WordPress 7.2, Joomla 6.2.2 and Joomla 5.4.12.
+- **Needs:** YOOtheme Pro 5.0 (5.0.60 or newer), Yoolab Bridged Forms 0.7.1 or newer (tested with 0.7.2; 0.7.0 could subscribe an address without Gravity Forms' own checks), AcyMailing (the free edition is enough), PHP 8.4 or newer, and WordPress 6.4 or newer or Joomla 5.4.12 / 6.2.2 or newer.
 - **Form plugins:** the ones Bridged Forms writes to: Gravity Forms, Contact Form 7, WPForms (WordPress); Convert Forms (Joomla).
 - **Licence:** MIT. YOOtheme Pro, AcyMailing and the form plugins are not included; see `NOTICE`.
 
@@ -34,6 +34,14 @@ The form itself is never affected: if AcyMailing is off or fails, the entry is s
 visitor sees the usual message. The reason is written to the PHP error log, one JSON line per attempt
 (`"plugin":"newsletterbridge"`), without the address.
 
+## Updates
+
+- **WordPress:** new releases appear on the plugins screen, like any other plugin's. WordPress asks GitHub for them, and
+  installs a file only when it matches the checksum published with the release.
+- **Joomla:** under *System → Update → Extensions*.
+- To check where a file was built: `gh attestation verify <file> --repo yoolab-dev/yoolab-newsletter-bridge-for-yootheme-pro`
+  (releases from 0.2.0 on).
+
 ## Good to know
 
 - Forms saved before this plugin was installed need one more save after you choose the list.
@@ -58,12 +66,12 @@ stubs/                               signatures for PHPStan only
 
 ## Develop
 
-Requires PHP ≥ 8.3 and Composer.
+Requires PHP ≥ 8.4 and Composer.
 
 ```bash
 composer install
-composer check                       # pint --test, phpstan (level 8), pest
-bin/build.sh all 0.0.0-dev           # dist/*.zip and SHA256SUMS
+composer check                       # pint --test, phpstan (level 10), pest
+bin/build.sh all 0.0.0-dev           # dist/: zips, update files, SBOM, SHA256SUMS
 ```
 
 End-to-end test: [`tests/e2e/README.md`](tests/e2e/README.md).

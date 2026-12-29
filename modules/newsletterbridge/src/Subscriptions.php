@@ -64,12 +64,15 @@ final class Subscriptions
         $name = self::name($submission, $settings->name);
         foreach ($lists as $list) {
             $context = ['submission' => $submission->id, 'form' => "{$submission->provider}:{$submission->formId}", 'list' => $list];
+            // Whatever AcyMailing or an add-on of it prints would end up inside the form's answer and spoil it.
+            ob_start();
             try {
                 $outcome = $this->provider->available() ? $this->provider->subscribe($email, $name, $list) : Outcome::Unavailable;
             } catch (\Throwable $e) {
-                // Class and place only: the message may quote the address.
                 $outcome = Outcome::Failed;
-                $context += ['error' => $e::class, 'at' => basename($e->getFile()) . ':' . $e->getLine()];
+                $context += Log::place($e); // never the message: it may quote the address
+            } finally {
+                ob_end_clean();
             }
             ($this->log)($outcome->level(), 'subscribe', $context + ['provider' => $this->provider->id(), 'outcome' => $outcome->value]);
         }

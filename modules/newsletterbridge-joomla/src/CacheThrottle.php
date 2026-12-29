@@ -25,8 +25,7 @@ final class CacheThrottle implements Throttle
 
             return false; // rather one email too few than an open tap
         }
-        // Keyed hash: the key holds an address, and the cache must not.
-        $id = hash_hmac('sha256', $key, (string) Factory::getApplication()->get('secret'));
+        $id = KeyedHash::of($key);
         if ($cache->get($id) !== false) {
             return false;
         }
