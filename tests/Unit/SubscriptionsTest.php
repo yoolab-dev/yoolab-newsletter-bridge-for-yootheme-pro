@@ -83,6 +83,36 @@ it('asks once per list, for every list that was ticked', function () {
     expect(array_column($this->provider->calls, 2))->toBe(['3', '4']);
 });
 
+it('takes the first email field only: the next one may be somebody else\'s', function () {
+    $this->subscriptions->synced(nbForm(['email', '1'], ['email', '2'], ['consent', '4', ['newsletter_list' => 'acymailing:3']]));
+    $fields = nbFields(['1' => 'email', '2' => 'email', '4' => 'consent']);
+    $this->subscriptions->submitted(new FakeSubmission($fields, ['1' => ' ', '2' => 'friend@x.test'], ['4']));
+    expect($this->provider->calls)->toBe([]);
+    $this->subscriptions->submitted(new FakeSubmission($fields, ['1' => 'ada@x.test', '2' => 'friend@x.test'], ['4']));
+    expect($this->provider->calls)->toBe([['ada@x.test', '', '3']]);
+});
+
+it('leaves out a name that could carry a message', function (string $name) {
+    $this->subscriptions->synced($this->form);
+    $this->subscriptions->submitted(($this->submit)(['4'], ['1.3' => $name, '1.6' => '']));
+    expect($this->provider->calls)->toBe([['ada@x.test', '', '3']]);
+})->with([
+    'https://evil.example/x', 'Look evil.example', 'evil。example now', 'mail me: x', 'x@evil', 'Hi {subscriber:email}', '<b>Ada</b>', '[url]',
+    "Ada\r\nBcc", "Ada\u{2028}Bcc", 'Call 555 0199', 'Win 1000 EUR', "Ada\xff",
+]);
+
+it('keeps real names', function (string $name) {
+    $this->subscriptions->synced($this->form);
+    $this->subscriptions->submitted(($this->submit)(['4'], ['1.3' => $name, '1.6' => '']));
+    expect($this->provider->calls)->toBe([['ada@x.test', $name, '3']]);
+})->with(['Ada Lovelace', 'Dr. Martin Luther King, Jr.', "Siobhán O'Connor-Smith", 'J.R.R. Tolkien', 'J.Smith', 'Louis XIV', 'John Smith 3rd', '李小龙', 'محمد علي', 'Anna (Büro)']);
+
+it('cuts a name that is too long', function () {
+    $this->subscriptions->synced($this->form);
+    $this->subscriptions->submitted(($this->submit)(['4'], ['1.3' => str_repeat('é', 300), '1.6' => '']));
+    expect($this->provider->calls[0][1])->toBe(str_repeat('é', 80));
+});
+
 it('works without a name', function () {
     $this->subscriptions->synced(nbForm(['email', '2'], ['consent', '4', ['newsletter_list' => 'acymailing:3']]));
     $this->subscriptions->submitted(($this->submit)(['4']));

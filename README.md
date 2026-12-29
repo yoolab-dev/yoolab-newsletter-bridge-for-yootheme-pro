@@ -17,7 +17,9 @@ join your newsletter: they tick a box, and they are on the list.
 4. Optional: in the field that asks for the name, tick **Use as the newsletter subscriber's name**.
 5. Save the layout.
 
-The address comes from the form's first email field. There is nothing else to map.
+The address comes from the form's first email field; if the visitor leaves it empty, nobody is subscribed. There is
+nothing else to map. A name that could carry a message to a stranger (a link, an address, markup, a long number) stays
+out of AcyMailing, because its confirmation email repeats the name.
 
 ## What happens when a visitor sends the form
 
@@ -26,7 +28,7 @@ The address comes from the form's first email field. There is nothing else to ma
 | Did not tick the box, or ticked another one ("I accept the terms") | Not subscribed |
 | New address | Subscribed; AcyMailing sends its confirmation email if your site asks for one (its default) |
 | Waiting for confirmation | The email is sent again, at most once in 15 minutes |
-| Already a confirmed subscriber | AcyMailing's rule "who may change a subscription" decides. By default nobody can through a form, so someone who left is not signed up again by a stranger. The same rule stops a subscriber from joining a second list through a form |
+| Already a confirmed subscriber, or left a list before confirming | AcyMailing's rule "who may change a subscription" decides. By default nobody can through a form, so someone who left is not signed up again by a stranger. The same rule stops a subscriber from joining a second list through a form |
 
 The form itself is never affected: if AcyMailing is off or fails, the entry is saved as usual and the
 visitor sees the usual message. The reason is written to the PHP error log, one JSON line per attempt

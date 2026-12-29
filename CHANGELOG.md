@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - unreleased
+
+### Security
+
+These affect 0.1.0. An attacker needs nothing but a public form with the newsletter box.
+
+- **A stranger could send their own text to anyone, in an email from your site.** AcyMailing greets with the name, in
+  the subject too, and its confirmation email goes to whatever address was typed. A name that holds a link, an email
+  address, markup, a line break or a long number is now left out, and a name is cut at 80 characters. The form entry
+  keeps what was typed.
+- **Somebody else's address could be subscribed.** With the first email field left empty, the next one was used, for
+  example "Email of a friend". Now only the first email field counts, as documented.
+- **Someone who had left before confirming could be signed up again by a stranger**, and got the confirmation email
+  again. AcyMailing's rule "who may change a subscription" now decides for them too, and for a subscriber you switched off.
+- **Many requests at the same moment** could send several confirmation emails to one address, and on WordPress a double
+  click could write the address and the name to the PHP error log. Requests for one address now wait for each other.
+
+### Fixed
+
+- A name longer than 255 characters no longer costs the subscription.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added

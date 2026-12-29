@@ -40,6 +40,7 @@ namespace Joomla\Database {
         public function getQuery(bool $new = false): QueryInterface;
         public function setQuery(QueryInterface|string $query): static;
         public function loadResult(): mixed;
+        public function getServerType(): string;
         public function execute(): mixed;
         public function quoteName(string $name): string;
         public function insertObject(string $table, object &$object, ?string $key = null): bool;

@@ -13,8 +13,10 @@ namespace AcyMailing\Classes {
     {
         public ?bool $confirmationSentSuccess;
         public ?string $confirmationSentError;
-        /** @return (object{id: int|string, email: string, name: string, confirmed: int|string}&\stdClass)|null */
+        /** @return (object{id: int|string, email: string, name: string, confirmed: int|string, active: int|string}&\stdClass)|null */
         public function getOneByEmail(string $email): ?object {}
+        /** @return array<int|string, object{id: int|string, status: int|string}> */
+        public function getUserSubscriptionById(int $userId): array {}
         public function save(object $user): ?int {}
         /**
          * @param list<int> $userIds

@@ -20,6 +20,7 @@ final class AcyMailing implements Provider
     public function __construct(
         private readonly \Closure $init,
         private readonly Throttle $throttle,
+        private readonly Lock $lock,
     ) {}
 
     public function id(): string
@@ -70,6 +71,11 @@ final class AcyMailing implements Provider
             return Outcome::ListMissing;
         }
 
+        return $this->lock->hold('subscriber:' . strtolower($email), fn(): Outcome => $this->add($email, $name, (int) $listId));
+    }
+
+    private function add(string $email, string $name, int $listId): Outcome
+    {
         $users = new UserClass();
         // save() inserts whenever there is no id: look the address up first.
         $user = $users->getOneByEmail($email);
@@ -80,21 +86,23 @@ final class AcyMailing implements Provider
             if ($id === 0) {
                 return Outcome::Failed;
             }
-            $users->subscribe([$id], [(int) $listId]);
+            $users->subscribe([$id], [$listId]);
 
             return self::confirmationFailed($users) ? Outcome::ConfirmationFailed : Outcome::Created;
         }
 
         // Somebody typed this address into a public form: that proves nothing about who they are, so the
         // stored name stays, and AcyMailing's "none may change it" (its default) is obeyed. An address
-        // still waiting for its confirmation receives no newsletter before confirming: safe to add.
+        // still waiting for its confirmation receives no newsletter before confirming: safe to add, unless
+        // its owner already left a list or the site switched it off. Then nobody else may sign it up again.
         $waiting = empty($user->confirmed) && (int) acym_config()->get('require_confirmation', 1) === 1;
-        if (!$waiting && !$users->canChangeSubscriptions(null, $email)) {
+        $free = $waiting && !empty($user->active) && !self::left($users, (int) $user->id);
+        if (!$free && !$users->canChangeSubscriptions(null, $email)) {
             return Outcome::Refused;
         }
-        $added = $users->subscribe([(int) $user->id], [(int) $listId]);
+        $added = $users->subscribe([(int) $user->id], [$listId]);
         // The first email may be lost, so send it again, but never let a form flood somebody's inbox.
-        if ($waiting && $this->mayMail($email)) {
+        if ($waiting && $this->mayMail((string) $user->email)) {
             $users->sendConfirmation((int) $user->id);
             if (self::confirmationFailed($users)) {
                 return Outcome::ConfirmationFailed;
@@ -102,6 +110,18 @@ final class AcyMailing implements Provider
         }
 
         return $added ? Outcome::Subscribed : Outcome::Unchanged;
+    }
+
+    /** Whether this subscriber unsubscribed from any list. */
+    private static function left(UserClass $users, int $id): bool
+    {
+        foreach ($users->getUserSubscriptionById($id) as $list) {
+            if ((int) $list->status !== 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function mayMail(string $email): bool

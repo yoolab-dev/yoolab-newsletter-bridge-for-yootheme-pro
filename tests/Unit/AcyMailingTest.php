@@ -5,6 +5,7 @@ declare(strict_types=1);
 use AcyMailing\Classes\FakeAcyMailing as Acy;
 use NewsletterBridge\AcyMailing;
 use NewsletterBridge\Outcome;
+use NewsletterBridge\Tests\Support\MemoryLock;
 use NewsletterBridge\Tests\Support\MemoryThrottle;
 
 require_once dirname(__DIR__) . '/Support/fakes.php';
@@ -12,12 +13,13 @@ require_once dirname(__DIR__) . '/Support/fakes.php';
 beforeEach(function () {
     Acy::reset();
     $this->throttle = new MemoryThrottle();
-    $this->acy = new AcyMailing(fn(): string => __FILE__, $this->throttle);
+    $this->lock = new MemoryLock();
+    $this->acy = new AcyMailing(fn(): string => __FILE__, $this->throttle, $this->lock);
 });
 
 it('is unavailable once the plugin is switched off, even with its classes loaded', function () {
     expect($this->acy->available())->toBeTrue()
-        ->and((new AcyMailing(fn(): string => '', $this->throttle))->available())->toBeFalse();
+        ->and((new AcyMailing(fn(): string => '', $this->throttle, $this->lock))->available())->toBeFalse();
 });
 
 it('offers active lists only, not the ones AcyMailing makes for itself', function () {
@@ -91,4 +93,26 @@ it('needs no email when the site asks for no confirmation', function () {
 it('reports a subscriber AcyMailing did not save', function () {
     Acy::$saves = false;
     expect($this->acy->subscribe('ada@x.test', 'Ada', '1'))->toBe(Outcome::Failed);
+});
+
+it('leaves alone who left a list, or was switched off, before confirming', function (array $state) {
+    $this->acy->subscribe('ada@x.test', 'Ada', '1');
+    foreach ($state as $key => $value) {
+        Acy::$users['ada@x.test']->{$key} = $value;
+    }
+    $this->throttle->seen = [];
+    $lists = Acy::$users['ada@x.test']->lists;
+
+    expect($this->acy->subscribe('ada@x.test', 'Mallory', '1'))->toBe(Outcome::Refused)
+        ->and(Acy::$users['ada@x.test']->lists)->toBe($lists)
+        ->and(Acy::$mails)->toHaveCount(1);
+
+    Acy::$config['allow_modif'] = 'data';
+    expect($this->acy->subscribe('ada@x.test', 'Mallory', '1'))->not->toBe(Outcome::Refused);
+})->with(['left' => [['lists' => [], 'left' => [1]]], 'left another list' => [['left' => [2]]], 'switched off' => [['active' => 0]]]);
+
+it('handles one address at a time, however it is written', function () {
+    $this->acy->subscribe('ada@x.test', 'Ada', '1');
+    $this->acy->subscribe('ADA@x.test', 'Ada', '1');
+    expect($this->lock->held)->toBe(['subscriber:ada@x.test', 'subscriber:ada@x.test']);
 });
