@@ -3,12 +3,14 @@
 # makes the pages. Two parts:
 #   1. A busy site: one new sign-up after every 24 page views. All limits of the load test script count.
 #   2. Only new sign-ups. Each one adds a subscriber and sends a confirmation email before the visitor gets the answer,
-#      so it takes longer than the form alone, by design. Here that may cost LIMIT ms (150); the script's own lines
-#      about p95 and memory are shown but not counted, all its other limits are. Longer requests overlap, so the web
-#      server keeps more processes, and the script counts those as growth. Instead a long run looks for a leak: after
-#      600 more sign-ups the largest process may not have grown by more than 1 MB (it fills up once, a leak goes on).
+#      so it takes longer than the form alone, by design; most of that is AcyMailing preparing the email. The time and
+#      memory lines of the script are shown but not counted, all its other limits are. Counted instead:
+#      - against the published release FROM (0.1.1) in ten alternating rounds, a sign-up may take at most 10 ms longer
+#        (median). The same build differs by more than that from round to round, so fewer rounds decide nothing;
+#      - a long run looks for a leak: after 600 more sign-ups the largest process may not have grown by more than 1 MB
+#        (it fills up once, a leak goes on). The script counts new processes of the web server as growth.
 #
-# Usage: STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla|joomla54> [more options for it]
+# Usage: STRESS=<path of the load test script> VERSION=<x.y.z> tests/e2e/stress.sh <wordpress|joomla|joomla54> [more options for it]
 # The script gets --container, --off, --on and --targets; it runs vegeta and compares errors, times and memory.
 set -euo pipefail
 self="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -65,7 +67,35 @@ attack 0 1000 --rate 10 "$@"
 if grep -E '^FAIL' "$work/0.log" | grep -vE 'median p95|extra memory growth' >/dev/null; then failed=1; fi
 read -r on off < <(sed -nE 's/.*median p95 with the plugin on: ([0-9]+) ms \(off: ([0-9]+) ms\)/\1 \2/p' "$work/0.log")
 echo "a sign-up costs $((on - off)) ms more than the form alone (p95)"
-check "a sign-up costs at most ${LIMIT:-150} ms more" [ $((on - off)) -le "${LIMIT:-150}" ]
+
+echo "== against the published release"
+current="$(zip_of "$site" "$root/dist" "${VERSION:-0.0.0-dev}")"
+gh release download "v${FROM:-0.1.1}" --repo "yoolab-dev/$slug" --dir "$work/from" >/dev/null
+(cd "$work/from" && sha256sum --quiet -c SHA256SUMS)
+published="$(zip_of "$site" "$work/from" "${FROM:-0.1.1}")"
+signup() { # <zip>: median time of a sign-up with this version, in ms
+    install_zip "$site" "$1"
+    enable "$site"
+    "$self" switch "$site" 1
+    vegeta attack -targets "$work/0.targets" -rate 5 -duration 5s >/dev/null # warm up
+    "$self" switch "$site" 1
+    vegeta attack -targets "$work/0.targets" -rate 10 -duration 20s -timeout 15s | vegeta report -type json |
+        jq -r 'if .status_codes == {"200": 200} then .latencies["50th"] / 1e6 | round else error("not every sign-up was answered") end'
+}
+median() { sort -n | awk '{ v[NR] = $1 } END { print int((v[int((NR + 1) / 2)] + v[int(NR / 2) + 1]) / 2) }'; }
+old=() new=()
+for round in 1 2 3 4 5 6 7 8 9 10; do # alternating order: the machine may get slower or faster meanwhile
+    if ((round % 2)); then old+=("$(signup "$published")"); new+=("$(signup "$current")"); else new+=("$(signup "$current")"); old+=("$(signup "$published")"); fi
+done
+before="$(printf '%s\n' "${old[@]}" | median)"
+after="$(printf '%s\n' "${new[@]}" | median)"
+echo "published: ${old[*]} ms, this version: ${new[*]} ms"
+check "ten rounds each" [ "${#old[@]}${#new[@]}" == 1010 ]
+echo "a sign-up takes $before ms with the published release, $after ms with this one (median)"
+check "a sign-up takes at most 10 ms longer than with the published release" [ $((after - before)) -le 10 ]
+install_zip "$site" "$current"
+enable "$site"
+
 echo "== long run"
 sizes=()
 for _ in 1 2 3 4; do
