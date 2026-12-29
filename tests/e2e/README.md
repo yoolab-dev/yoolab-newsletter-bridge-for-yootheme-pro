@@ -15,6 +15,7 @@ tests/e2e/upgrade.sh          # published release -> this one -> a later one, th
 | `e2e_joomla.py [joomla\|joomla54]` | The same with Convert Forms, from designing the form in the builder to the link in the email; first with AcyMailing switched off |
 | `page.e2e.js` | A visitor in Chrome, Firefox or WebKit (`BROWSER`), and one without JavaScript |
 | `faults.sh` | A broken table, unreadable settings, a missing file: the visitor still gets the usual answer |
+| `stress.sh <wordpress\|joomla>` | Load: visitors open the form page and sign up, compared with the plugin switched off |
 | `submit.py` | Sends one form; with `--targets` it writes the load test's requests |
 
 The suites leave their forms, pages and subscribers in the lab ("NL ...", `*@nl-e2e.test`). AcyMailing is installed in

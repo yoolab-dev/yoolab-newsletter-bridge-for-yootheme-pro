@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Load test, compared with the same site with this plugin switched off. Run run.sh first: it installs the plugin and
+# makes the pages. Two parts:
+#   1. A busy site: one new sign-up after every 24 page views. All limits of the load test script count.
+#   2. Only new sign-ups. Each one adds a subscriber and sends a confirmation email before the visitor gets the answer,
+#      so it takes longer than the form alone, by design. Here that may cost LIMIT ms (150); the script's own line
+#      about p95 is shown but not counted, all its other limits are.
+#
+# Usage: STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla|joomla54> [more options for it]
+# The script gets --container, --off, --on and --targets; it runs vegeta and compares errors, times and memory.
+set -euo pipefail
+self="$(readlink -f "${BASH_SOURCE[0]}")"
+# shellcheck source=tests/e2e/lib.sh
+source "$(dirname "$self")/lib.sh"
+
+if [[ "${1:-}" == switch ]]; then # <site> <0|1>: also forgets the subscribers and the rate limits of the last attack
+    site="$2"
+    ids="SELECT id FROM #__acym_user WHERE email LIKE '%@nl-stress.test'"
+    sql "$site" "DELETE FROM #__acym_user_has_list WHERE user_id IN ($ids); DELETE FROM #__acym_history WHERE user_id IN ($ids);
+        DELETE FROM #__acym_user WHERE email LIKE '%@nl-stress.test'"
+    forget "$site"
+    if [[ "$site" == wordpress ]]; then
+        wp plugin "$([[ $3 == 1 ]] && echo activate || echo deactivate)" "$slug" >/dev/null
+    else
+        sql "$site" "UPDATE #__extensions SET enabled = $3 WHERE element = 'newsletterbridge' AND folder = 'system'"
+        compose exec -T "$site" rm -rf {,administrator/}cache/{com_plugins,_system}
+    fi
+    sleep 3
+    exit
+fi
+
+site="${1:?wordpress, joomla or joomla54}"
+shift
+[[ -x "${STRESS:-}" ]] || { echo "stress: set STRESS to the load test script" >&2; exit 2; }
+if [[ "$site" == wordpress ]]; then # the newest page with the Contact Form 7 form, which keeps no entries of its own
+    page="${base[$site]}/$(sql wordpress "SELECT post_name FROM #__posts WHERE post_type = 'page' AND post_status = 'publish' AND post_title LIKE 'NL page cf7 %' ORDER BY ID DESC LIMIT 1")/"
+else
+    page="${base[$site]}/index.php"
+fi
+work="$(mktemp -d)"
+trap 'rm -rf "${work:?}"; "$self" switch "$site" 1' EXIT
+"$self" switch "$site" 1
+attack() { # <page views per sign-up> <sign-ups> <options for the script...>
+    mkdir "$work/$1"
+    send "$page" --targets "$2" "$1" "$work/$1" >"$work/$1.targets"
+    "$STRESS" --container "newsletterbridge-lab-$site-1" --off "'$self' switch $site 0" --on "'$self' switch $site 1" \
+        --targets "$work/$1.targets" "${@:3}" 2>&1 | tee "$work/$1.log" || true
+    grep -q '^PASS failed requests in the burst' "$work/$1.log" || failed=1 # the script's last check: it got to the end
+    subscribed="$(sql "$site" "SELECT COUNT(*) FROM #__acym_user WHERE email LIKE '%@nl-stress.test'")"
+    echo "subscribed by the last attack: $subscribed"
+    check "visitors were subscribed" [ "$subscribed" -gt 0 ]
+}
+echo "== 1 sign-up per 24 page views"
+attack 24 40 "$@"
+if grep -q '^FAIL' "$work/24.log"; then failed=1; fi
+echo "== only sign-ups"
+attack 0 1000 --rate 10 "$@"
+if grep -E '^FAIL' "$work/0.log" | grep -v 'median p95' >/dev/null; then failed=1; fi
+read -r on off < <(sed -nE 's/.*median p95 with the plugin on: ([0-9]+) ms \(off: ([0-9]+) ms\)/\1 \2/p' "$work/0.log")
+echo "a sign-up costs $((on - off)) ms more than the form alone (p95)"
+check "a sign-up costs at most ${LIMIT:-150} ms more" [ $((on - off)) -le "${LIMIT:-150}" ]
+finish

@@ -1,11 +1,11 @@
 """Sends the Bridged Forms form of a lab page like a visitor without JavaScript would, and prints "<HTTP status> <answer>".
 
     python3 -I tests/e2e/submit.py <page address> <email> [plain]      plain = without ticking the newsletter box
-    python3 -I tests/e2e/submit.py <page address> --targets <count>    vegeta targets for stress.sh, one address each
+    python3 -I tests/e2e/submit.py <page address> --targets <count> <views> <folder>    requests for stress.sh, bodies in the
+        folder: <count> visitors sign up, each with an own email and IP address (Bridged Forms limits one IP), and before
+        each of them the page is opened <views> times
 """
-import base64
 import html
-import json
 import re
 import sys
 import time
@@ -39,8 +39,12 @@ headers = {'Accept': 'application/json', 'Referer': page, 'Content-Type': 'appli
 time.sleep(4)  # Bridged Forms refuses a form sent within seconds of being rendered
 if email == '--targets':
     for i in range(int(sys.argv[3])):
-        print(json.dumps({'method': 'POST', 'url': action, 'header': {k: [v] for k, v in headers.items()},
-                          'body': base64.b64encode(body(f'load{i}@nl-stress.test')).decode()}))
+        visitor = f'X-Forwarded-For: 198.{18 + i // 65536}.{i // 256 % 256}.{i % 256}'
+        file = f'{sys.argv[5]}/{i}.body'
+        with open(file, 'wb') as out:
+            out.write(body(f'load{i}@nl-stress.test'))
+        print(f'GET {page}\n{visitor}\n\n' * int(sys.argv[4]), end='')
+        print('\n'.join([f'POST {action}', visitor, *(f'{k}: {v}' for k, v in headers.items()), f'@{file}', '']))
     sys.exit()
 try:
     answer = urllib.request.urlopen(urllib.request.Request(action, body(email, 'plain' not in sys.argv[3:]), headers), timeout=60)

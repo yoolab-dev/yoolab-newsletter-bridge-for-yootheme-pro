@@ -49,6 +49,7 @@ visitor sees the usual message. The reason is written to the PHP error log, one 
 - Joomla: install AcyMailing in the administrator, not with Joomla's command line. From there AcyMailing 11.3.1 does
   not create its own emails, so visitors are subscribed but never receive the confirmation. Installing it again in the
   administrator repairs that.
+- Keep AcyMailing up to date: versions before 11.3.0 have published security flaws of their own.
 - WordPress network (multisite): activate AcyMailing from Network Admin. Activated with WP-CLI, AcyMailing
   creates its tables on the main site only, and the other sites have no list to choose.
 - A static copy of a WordPress site made with Bifrost works too. A form sent while WordPress is down is delivered
