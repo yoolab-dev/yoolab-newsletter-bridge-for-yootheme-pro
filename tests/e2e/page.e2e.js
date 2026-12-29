@@ -13,7 +13,9 @@ async main => {
     const context = await browser.newContext({ javaScriptEnabled, viewport: { width: newsletter ? 1280 : 390, height: 800 } });
     const page = await context.newPage();
     const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    // WebKit reports this notice on the Joomla pages with this plugin switched off too (compared 2026-12-29), and the
+    // plugin has no JavaScript of its own. Only this exact text is left out.
+    page.on('pageerror', e => e.message === 'ResizeObserver loop completed with undelivered notifications.' || errors.push(e.message));
     const response = await page.goto(url, { waitUntil: 'load' });
     check(`${who}: page answers 200`, response.status() === 200, response.status());
     const form = page.locator('form[action*="bfforms"]').first();
