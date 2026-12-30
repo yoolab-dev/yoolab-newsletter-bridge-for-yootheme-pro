@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Load test, compared with the same site with this plugin switched off. Run run.sh first: it installs the plugin and
 # makes the pages. Two parts:
-#   1. A busy site: one new sign-up after every 24 page views. All limits of the load test script count.
+#   1. A busy site: one new sign-up after every 24 page views. All limits of the load test script count but the one on
+#      time: it takes the slowest 5% of all answers, and most of those are the sign-ups (4%), which part 2 judges. The same
+#      limit is applied to the page views alone instead, over five rounds with the plugin off and on.
 #   2. Only new sign-ups. Each one adds a subscriber and sends a confirmation email before the visitor gets the answer,
 #      so it takes longer than the form alone, by design; most of that is AcyMailing preparing the email. The time and
 #      memory lines of the script are shown but not counted, all its other limits are. Counted instead:
@@ -61,7 +63,25 @@ attack() { # <page views per sign-up> <sign-ups> <options for the script...>
 }
 echo "== 1 sign-up per 24 page views"
 attack 24 40 "$@"
-if grep -q '^FAIL' "$work/24.log"; then failed=1; fi
+if grep '^FAIL' "$work/24.log" | grep -v 'median p95' >/dev/null; then failed=1; fi
+median() { sort -n | awk '{ v[NR] = $1 } END { print int((v[int((NR + 1) / 2)] + v[int(NR / 2) + 1]) / 2) }'; }
+pages() { # <0|1>: p95 of the page views alone, in ms, with the plugin off or on
+    "$self" switch "$site" "$1"
+    vegeta attack -targets "$work/24.targets" -rate 10 -duration 5s >/dev/null # warm up
+    "$self" switch "$site" "$1"
+    vegeta attack -targets "$work/24.targets" -rate 20 -duration 20s -timeout 15s | vegeta encode -to json |
+        jq -s 'if all(.code == 200) then map(select(.method == "GET").latency) | sort | .[length * 0.95 | floor] / 1e6 | round else error("not every request was answered") end'
+}
+off=() on=()
+for round in 1 2 3 4 5; do
+    if ((round % 2)); then off+=("$(pages 0)"); on+=("$(pages 1)"); else on+=("$(pages 1)"); off+=("$(pages 0)"); fi
+done
+without="$(printf '%s\n' "${off[@]}" | median)"
+with="$(printf '%s\n' "${on[@]}" | median)"
+echo "page views alone, p95: ${off[*]} ms with the plugin off, ${on[*]} ms with it on"
+check "five rounds each" [ "${#off[@]}${#on[@]}" == 55 ]
+echo "page views take $without ms with the plugin off, $with ms with it on (median p95)"
+check "page views are at most 20% or 20 ms slower" [ $((with <= without * 12 / 10 || with <= without + 20)) == 1 ]
 echo "== only sign-ups"
 attack 0 1000 --rate 10 "$@"
 if grep -E '^FAIL' "$work/0.log" | grep -vE 'median p95|extra memory growth' >/dev/null; then failed=1; fi
@@ -82,7 +102,6 @@ signup() { # <zip>: median time of a sign-up with this version, in ms
     vegeta attack -targets "$work/0.targets" -rate 10 -duration 20s -timeout 15s | vegeta report -type json |
         jq -r 'if .status_codes == {"200": 200} then .latencies["50th"] / 1e6 | round else error("not every sign-up was answered") end'
 }
-median() { sort -n | awk '{ v[NR] = $1 } END { print int((v[int((NR + 1) / 2)] + v[int(NR / 2) + 1]) / 2) }'; }
 old=() new=()
 for round in 1 2 3 4 5 6 7 8 9 10; do # alternating order: the machine may get slower or faster meanwhile
     if ((round % 2)); then old+=("$(signup "$published")"); new+=("$(signup "$current")"); else new+=("$(signup "$current")"); old+=("$(signup "$published")"); fi
