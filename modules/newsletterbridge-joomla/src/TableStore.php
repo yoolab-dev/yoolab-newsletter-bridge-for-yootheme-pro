@@ -17,7 +17,7 @@ final class TableStore implements SettingsStore
     public function get(string $form): ?FormSettings
     {
         $db = self::db();
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select($db->quoteName('settings'))
             ->from($db->quoteName(self::TABLE))
             ->where($db->quoteName('form') . ' = :form')
@@ -32,7 +32,7 @@ final class TableStore implements SettingsStore
     {
         $db = self::db();
         if ($settings === null) {
-            $query = $db->getQuery(true)
+            $query = $db->createQuery()
                 ->delete($db->quoteName(self::TABLE))
                 ->where($db->quoteName('form') . ' = :form')
                 ->bind(':form', $form);
@@ -48,7 +48,7 @@ final class TableStore implements SettingsStore
     private function has(string $form): bool
     {
         $db = self::db();
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select('COUNT(*)')
             ->from($db->quoteName(self::TABLE))
             ->where($db->quoteName('form') . ' = :form')

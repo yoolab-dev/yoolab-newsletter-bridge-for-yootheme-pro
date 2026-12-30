@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-30
+
+### Changed
+
+- **WordPress 6.7 or newer is required** (it was 6.4).
+- Joomla's list of updates marks releases that fix a security flaw.
+- **Author:** Yoolab (https://yoolab.dev, hello@yoolab.dev) in the plugin headers and the licence. Nothing changes on your site.
+
+### Added
+
+- WordPress: a suggested text for your privacy policy, under *Settings → Privacy → Policy Guide*.
+
 ## [0.2.0] - 2026-12-29
 
 **This version needs PHP 8.4 or newer.** On Joomla, look under *System → System Information*; on WordPress, under

@@ -112,7 +112,7 @@ final class Updates
             'name' => $this->title,
             'slug' => $this->slug(),
             'version' => $version,
-            'author' => 'Lucas C.S.',
+            'author' => 'Yoolab',
             'homepage' => $this->repository,
             'external' => true,
             'requires' => $release['requires'] ?? '',

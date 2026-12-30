@@ -13,6 +13,7 @@ defined('ABSPATH') || exit();
 return [
     'actions' => [
         'admin_notices' => [Notices::class => 'show'],
+        'admin_init' => [Privacy::class => 'register'],
     ],
 
     'services' => [

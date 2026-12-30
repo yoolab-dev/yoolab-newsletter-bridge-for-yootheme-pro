@@ -26,6 +26,7 @@ dist="${DIST:-$root/dist}"
 slug=yoolab-newsletter-bridge-for-yootheme-pro
 repo="https://github.com/yoolab-dev/$slug"
 wp_tested="7.2" # newest WordPress the release was tested on
+severity=0      # of the vulnerability this version fixes: 0 none, 1 low, 2 medium, 3 high, 4 critical (Joomla's <security>)
 # File times come from the last commit (SOURCE_DATE_EPOCH convention): the same commit gives the
 # same bytes, and each release gets new times, so PHP's opcache (which compares mtimes) never keeps
 # running the previous version after an update. A tree with uncommitted changes uses "now".
@@ -132,14 +133,25 @@ update_xml() {
         <sha512>$sha</sha512>
         <targetplatform name="joomla" version="(5\.4|6\.\d)"/>
         <php_minimum>$(header 'Requires PHP')</php_minimum>
+        <security>$severity</security>
     </update>
+$(cat "$root/bin/last-security-release.xml" 2>/dev/null || true)
 </updates>
 XML
     echo "build: $dist/newsletterbridge-joomla-update.xml"
 }
 
-wordpress() { stage wordpress "$slug" newsletterbridge newsletterbridge-wordpress && update_json && sbom wordpress; }
-joomla() { stage joomla newsletterbridge newsletterbridge newsletterbridge-joomla && update_xml && sbom joomla; }
+# One call per line: behind "&&" a failure inside stage would not stop the build (set -e is off there).
+wordpress() {
+    stage wordpress "$slug" newsletterbridge newsletterbridge-wordpress
+    update_json
+    sbom wordpress
+}
+joomla() {
+    stage joomla newsletterbridge newsletterbridge newsletterbridge-joomla
+    update_xml
+    sbom joomla
+}
 
 files=()
 case "$target" in
