@@ -4,8 +4,8 @@
  * Plugin URI: https://github.com/yoolab-dev/yoolab-newsletter-bridge-for-yootheme-pro
  * Description: Subscribes the visitors of a Yoolab Bridged Forms form to an AcyMailing list when they tick the box. Not affiliated with YOOtheme GmbH or AcyMailing.
  * Version: {{VERSION}}
- * Author: Lucas C.S.
- * Author URI: https://github.com/lucascouts
+ * Author: Yoolab
+ * Author URI: https://yoolab.dev
  * License: MIT
  * License URI: https://opensource.org/license/mit
  * Text Domain: yoolab-newsletter-bridge-for-yootheme-pro
