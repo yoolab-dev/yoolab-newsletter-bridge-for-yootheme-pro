@@ -22,6 +22,8 @@ function add_action(string $hook_name, callable $callback, int $priority = 10, i
 function current_user_can(string $capability, mixed ...$args): bool {}
 function get_current_screen(): ?WP_Screen {}
 function esc_html(string $text): string {}
+function wp_kses_post(string $data): string {}
+function wp_add_privacy_policy_content(string $plugin_name, string $policy_text): void {}
 function esc_html__(string $text, string $domain = 'default'): string {}
 function get_option(string $option, mixed $default = false): mixed {}
 function update_option(string $option, mixed $value, bool|string|null $autoload = null): bool {}

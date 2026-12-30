@@ -9,17 +9,13 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
-use Joomla\Event\DispatcherInterface;
 use Joomla\Plugin\System\NewsletterBridge\Extension\NewsletterBridge;
 
 return new class () implements ServiceProviderInterface {
     public function register(Container $container): void
     {
-        $container->set(PluginInterface::class, function (Container $container) {
-            $plugin = new NewsletterBridge(
-                $container->get(DispatcherInterface::class),
-                (array) PluginHelper::getPlugin('system', 'newsletterbridge'),
-            );
+        $container->set(PluginInterface::class, function () {
+            $plugin = new NewsletterBridge((array) PluginHelper::getPlugin('system', 'newsletterbridge'));
             $plugin->setApplication(Factory::getApplication());
 
             return $plugin;
