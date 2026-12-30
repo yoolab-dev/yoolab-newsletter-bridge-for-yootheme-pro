@@ -14,7 +14,7 @@ stays on 0.1.1, which keeps working but gets no more updates, security fixes inc
 
 - **PHP 8.4 or newer is required** (it was 8.3). Neither CMS installs this version on an older PHP.
 - Yoolab Bridged Forms 0.7.1 or newer is asked for, and the administrator is told when an older one is active: 0.7.0
-  could pass on addresses that Gravity Forms had not checked. Take the latest one, 0.7.2: it closes flaws of its own.
+  could pass on addresses that Gravity Forms had not checked. Take the latest one: 0.7.2 and later close flaws of its own.
 
 ### Added
 
