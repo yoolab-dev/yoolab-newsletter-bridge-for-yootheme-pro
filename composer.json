@@ -41,11 +41,6 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true
-        },
-        "policy": {
-            "cooldown": {
-                "period": "7 days"
-            }
         }
     },
     "minimum-stability": "stable"

@@ -4,7 +4,7 @@
 # compose.sh: yootheme_{wp,j}_<version>.zip, gravityforms.zip, wpforms.zip, convert_forms_*.zip,
 # acymailing_starter_*_{wordpress,joomla}.zip.
 #
-# Usage: [YOOTHEME_VERSION=5.0.60] [BRIDGED_FORMS=0.7.2] tests/e2e/lab/setup.sh
+# Usage: [YOOTHEME_VERSION=5.0.60] [BRIDGED_FORMS=0.8.0] tests/e2e/lab/setup.sh
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
@@ -13,7 +13,7 @@ packages="$(./compose.sh zips)"
 extras="${PLUGIN_ZIPS:-$(dirname "$packages")/plugins-sandbox}"
 work="$(mktemp -d)"
 trap 'rm -rf "${work:?}"' EXIT
-gh release download "v${BRIDGED_FORMS:-0.7.2}" --repo yoolab-dev/yoolab-bridged-forms-for-yootheme-pro --dir "$work" >/dev/null
+gh release download "v${BRIDGED_FORMS:-0.8.0}" --repo yoolab-dev/yoolab-bridged-forms-for-yootheme-pro --dir "$work" >/dev/null
 (cd "$work" && sha256sum --quiet -c SHA256SUMS)
 # shellcheck disable=SC2086 # the pattern must expand
 newest() { local f; f="$(printf '%s\n' "$extras"/$1 | sort -V | tail -1)"; [[ -f "$f" ]] || { echo "lab: missing $extras/$1" >&2; exit 2; }; echo "$f"; }
@@ -50,7 +50,7 @@ wordpress() {
     for zip in gravityforms.zip wpforms.zip "$(basename "$(newest 'acymailing_starter_*_wordpress.zip')")"; do
         wp plugin install "/plugins/$zip" --force --activate >/dev/null
     done
-    ./compose.sh cp "$work/yoolab-bridged-forms-for-yootheme-pro-wordpress-${BRIDGED_FORMS:-0.7.2}.zip" wordpress:/var/www/html/forms.zip 2>/dev/null
+    ./compose.sh cp "$work/yoolab-bridged-forms-for-yootheme-pro-wordpress-${BRIDGED_FORMS:-0.8.0}.zip" wordpress:/var/www/html/forms.zip 2>/dev/null
     wp plugin install /var/www/html/forms.zip --force --activate >/dev/null
     ./compose.sh exec -T wordpress rm -f forms.zip
     mail_file wordpress
@@ -74,7 +74,7 @@ joomla() { # <service> <port> <database>
     wait_for "$admin"
     package "$1" "$packages/yootheme_j_$YOOTHEME_VERSION.zip"
     package "$1" "$(newest 'convert_forms_*.zip')"
-    package "$1" "$work/yoolab-bridged-forms-for-yootheme-pro-joomla-${BRIDGED_FORMS:-0.7.2}.zip"
+    package "$1" "$work/yoolab-bridged-forms-for-yootheme-pro-joomla-${BRIDGED_FORMS:-0.8.0}.zip"
     sql "$3" "UPDATE jl_template_styles SET home = IF(template = 'yootheme', '1', '0') WHERE client_id = 0;
         UPDATE jl_extensions SET enabled = 1 WHERE type = 'plugin' AND element IN ('bfforms', 'convertforms')"
     # In the administrator: from the command line AcyMailing does not create its confirmation email.

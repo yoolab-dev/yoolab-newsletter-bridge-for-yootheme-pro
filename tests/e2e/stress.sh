@@ -7,7 +7,7 @@
 #   2. Only new sign-ups. Each one adds a subscriber and sends a confirmation email before the visitor gets the answer,
 #      so it takes longer than the form alone, by design; most of that is AcyMailing preparing the email. The time and
 #      memory lines of the script are shown but not counted, all its other limits are. Counted instead:
-#      - against the published release FROM (0.1.1) in ten alternating rounds, a sign-up may take at most 10 ms longer
+#      - against the published release FROM (0.2.0) in ten alternating rounds, a sign-up may take at most 10 ms longer
 #        (median). The same build differs by more than that from round to round, so fewer rounds decide nothing;
 #      - a long run looks for a leak: after 600 more sign-ups the largest process may not have grown by more than 1 MB
 #        (it fills up once, a leak goes on). The script counts new processes of the web server as growth.
@@ -90,9 +90,9 @@ echo "a sign-up costs $((on - off)) ms more than the form alone (p95)"
 
 echo "== against the published release"
 current="$(zip_of "$site" "$root/dist" "${VERSION:-0.0.0-dev}")"
-gh release download "v${FROM:-0.1.1}" --repo "yoolab-dev/$slug" --dir "$work/from" >/dev/null
+gh release download "v${FROM:-0.2.0}" --repo "yoolab-dev/$slug" --dir "$work/from" >/dev/null
 (cd "$work/from" && sha256sum --quiet -c SHA256SUMS)
-published="$(zip_of "$site" "$work/from" "${FROM:-0.1.1}")"
+published="$(zip_of "$site" "$work/from" "${FROM:-0.2.0}")"
 signup() { # <zip>: median time of a sign-up with this version, in ms
     install_zip "$site" "$1"
     enable "$site"
