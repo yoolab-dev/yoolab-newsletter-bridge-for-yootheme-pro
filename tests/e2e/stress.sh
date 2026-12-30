@@ -3,7 +3,7 @@
 # makes the pages. Two parts:
 #   1. A busy site: one new sign-up after every 24 page views. All limits of the load test script count but the one on
 #      time: it takes the slowest 5% of all answers, and most of those are the sign-ups (4%), which part 2 judges. The same
-#      limit is applied to the page views alone instead, over five rounds with the plugin off and on.
+#      limit is applied to the page views alone instead, over fifteen rounds with the plugin off and on (with five, one slow moment of the machine decided it).
 #   2. Only new sign-ups. Each one adds a subscriber and sends a confirmation email before the visitor gets the answer,
 #      so it takes longer than the form alone, by design; most of that is AcyMailing preparing the email. The time and
 #      memory lines of the script are shown but not counted, all its other limits are. Counted instead:
@@ -73,13 +73,13 @@ pages() { # <0|1>: p95 of the page views alone, in ms, with the plugin off or on
         jq -s 'if all(.code == 200) then map(select(.method == "GET").latency) | sort | .[length * 0.95 | floor] / 1e6 | round else error("not every request was answered") end'
 }
 off=() on=()
-for round in 1 2 3 4 5; do
+for round in $(seq 15); do
     if ((round % 2)); then off+=("$(pages 0)"); on+=("$(pages 1)"); else on+=("$(pages 1)"); off+=("$(pages 0)"); fi
 done
 without="$(printf '%s\n' "${off[@]}" | median)"
 with="$(printf '%s\n' "${on[@]}" | median)"
 echo "page views alone, p95: ${off[*]} ms with the plugin off, ${on[*]} ms with it on"
-check "five rounds each" [ "${#off[@]}${#on[@]}" == 55 ]
+check "fifteen rounds each" [ "${#off[@]}${#on[@]}" == 1515 ]
 echo "page views take $without ms with the plugin off, $with ms with it on (median p95)"
 check "page views are at most 20% or 20 ms slower" [ $((with <= without * 12 / 10 || with <= without + 20)) == 1 ]
 echo "== only sign-ups"
