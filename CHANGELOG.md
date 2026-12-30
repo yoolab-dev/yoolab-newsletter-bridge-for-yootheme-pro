@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 - **WordPress 6.7 or newer is required** (it was 6.4).
 - Joomla's list of updates marks releases that fix a security flaw.
+- **Author:** Yoolab (https://yoolab.dev, hello@yoolab.dev) in the plugin headers and the licence. Nothing changes on your site.
 
 ### Added
 
