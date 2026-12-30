@@ -1,11 +1,12 @@
 """Newsletter Bridge, end to end over HTTP (Joomla): first with AcyMailing switched off (storage, the editor's
 settings, notices, a form that keeps working), then with it on. See README.md here for the lab it needs.
 
-    python3 -I tests/e2e/e2e_joomla.py [path of the Bridged Forms repository]
+    python3 -I tests/e2e/e2e_joomla.py [joomla|joomla54]
 
 Leaves its form, design, page and subscribers in the lab ("NL ..." and *@nl-e2e.test). Switches AcyMailing
 off and on, and gives the container a sendmail that writes to a file.
 """
+import concurrent.futures
 import html
 import http.cookiejar
 import json
@@ -18,9 +19,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-FORMS = os.path.abspath(sys.argv[1]) if sys.argv[1:] else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../forms')
-LAB = os.environ.get('LAB', 'bfforms-jm')
-WEB, DB, ROOT = LAB + '-web-1', LAB + '-db-1', 'http://127.0.0.1:' + os.environ.get('PORT', '8091')
+SITE = sys.argv[1] if sys.argv[1:] else 'joomla'
+DATABASE, PORT = {'joomla': ('joomla6', 8831), 'joomla54': ('joomla54', 8832)}[SITE]
+WEB, DB, ROOT = f'newsletterbridge-lab-{SITE}-1', 'newsletterbridge-lab-db-1', f'http://localhost:{PORT}'
 ADMIN = ROOT + '/administrator/index.php'
 SCREEN = ADMIN + '?option=com_ajax&plugin=bfforms&group=system&format=html'
 STARTED = RUN = str(int(time.time()))
@@ -34,7 +35,7 @@ def check(name, ok, detail=''):
 
 
 def db(sql):
-    cmd = ['docker', 'exec', '-i', DB, 'mariadb', '-uapp', '-papp-local', '-N', '--raw', 'joomla']
+    cmd = ['docker', 'exec', '-i', DB, 'mariadb', '-uroot', '-plab-local', '-N', '--raw', DATABASE]
     return subprocess.run(cmd, input=sql, capture_output=True, text=True, check=True).stdout.strip()
 
 
@@ -79,8 +80,7 @@ mail_server(True)
 acymailing(False)
 admin, guest = Client(), Client()
 token = re.search(r'name="([0-9a-f]{32})" value="1"', admin.go(ADMIN)[2]).group(1)
-password = re.search(r'JOOMLA_ADMIN_PASSWORD:\s*(\S+)', open(FORMS + '/dev/joomla/compose.yml', encoding='utf8').read()).group(1)
-admin.go(ADMIN, {'username': 'admin', 'passwd': password, 'option': 'com_login', 'task': 'login', token: 1})
+admin.go(ADMIN, {'username': 'admin', 'passwd': 'yootheme-local-123', 'option': 'com_login', 'task': 'login', token: 1})
 
 check('the dashboard says that AcyMailing is missing', 'Install and activate AcyMailing' in admin.go(ADMIN)[2])
 check('and so does the plugin list, once', admin.go(ADMIN + '?option=com_plugins')[2].count('alert-warning">Yoolab Newsletter Bridge: Install and activate AcyMailing') == 1)
@@ -152,7 +152,10 @@ def send(form, email, name='Ada Lovelace', newsletter=True, terms=True):
                 values.append((n, (email if 'type="email"' in tag else name) if n.startswith('f[') else v))
     values += boxes[:1] * terms + boxes[1:] * newsletter
     status, _, body = guest.go(urllib.parse.urljoin(ROOT, html.unescape(form.group(1))), values, {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'})
-    return status, json.loads(body)['status'], body
+    try:
+        return status, json.loads(body)['status'], body
+    except ValueError:
+        return status, 'no JSON', body
 
 
 page, form = visit()
@@ -167,6 +170,11 @@ check('removing the box forgets the form', stored() is None, stored())
 # --- with AcyMailing ----------------------------------------------------------------------------
 acymailing(True)
 check('nothing to announce when all is set', 'Newsletter Bridge:' not in admin.go(ADMIN)[2])
+XML = '/var/www/html/plugins/system/bfforms/bfforms.xml'
+forms_version = re.search(r'<version>(.+?)</version>', sh(f'cat {XML}')).group(1)
+sh(f"sed -i 's#<version>{forms_version}<#<version>0.7.0<#' {XML}")
+check('the admin is told that Bridged Forms 0.7.0 is too old', 'Update Yoolab Bridged Forms to 0.7.1' in admin.go(ADMIN)[2])
+sh(f"sed -i 's#<version>0.7.0<#<version>{forms_version}<#' {XML}")
 LIST = db("select id from jl_acym_list where type='standard' and active=1 order by id limit 1")
 editor = admin.go(url)[2]
 check('the editor offers the AcyMailing lists', f'acymailing:{LIST}' in editor and 'Activate AcyMailing and create a list' not in editor, url)
@@ -196,6 +204,33 @@ check("the link in the email confirms the subscriber", status == 200 and person(
 db(f"update jl_acym_user_has_list set status=0 where user_id=(select id from jl_acym_user where email='{email}')")
 answer = send(form, email, 'Mallory')
 check('a stranger cannot re-subscribe someone who left', answer[:2] == (200, 'sent') and person(email) == ['Ada Lovelace', '1', f'{LIST}:0'], (answer, person(email)))
+# --- what a stranger could try ------------------------------------------------------------------
+def forget():
+    """The site's memory of recent emails and of the form's rate limit."""
+    sh('cd /var/www/html && rm -rf cache/newsletterbridge administrator/cache/newsletterbridge')
+    db('delete from jl_bfforms_limits')
+
+
+forget()
+left, victim, long, twice = (f'{x}{RUN}@nl-e2e.test' for x in ('left', 'victim', 'long', 'twice'))
+send(form, left)
+db(f"update jl_acym_user_has_list set status=0 where user_id=(select id from jl_acym_user where email='{left}')")
+forget()
+send(form, left, 'Mallory')
+check('nor someone who left before confirming, and they get no email', person(left) == ['Ada Lovelace', '0', f'{LIST}:0'] and mails(left) == 1, (person(left), mails(left)))
+send(form, victim, 'Win a prize at http://evil.example/x')
+check("a stranger's text never travels in the confirmation email", mails(victim) == 1 and 'evil' not in sh('cat /tmp/php-mail.txt').split(victim, 1)[1] and 'evil' not in person(victim)[0], person(victim))
+send(form, long, 'Ada ' * 100)
+check('a very long name is cut, not a reason to lose the subscriber', bool(person(long)))
+with concurrent.futures.ThreadPoolExecutor(8) as pool:
+    answers = list(pool.map(lambda _: send(form, twice), range(6)))
+check('six clicks at once: one subscriber, one email', {a[:2] for a in answers} == {(200, 'sent')} and person(twice)[2] == f'{LIST}:1' and mails(twice) == 1, ([a[:2] for a in answers], [a[2][:500] for a in answers if a[1] != 'sent'][:1], person(twice), mails(twice)))
+forget()
+with concurrent.futures.ThreadPoolExecutor(8) as pool:
+    answers = list(pool.map(lambda _: send(form, twice), range(6)))
+check('and later, six at once: one more email', mails(twice) == 2, ([a[:2] for a in answers], mails(twice)))
+forget()
+
 settings = db(f"select settings from jl_newsletterbridge_forms where form='convertforms:{form_id}'")
 db(f"update jl_newsletterbridge_forms set settings=replace(settings, 'acymailing:{LIST}', 'acymailing:99999') where form='convertforms:{form_id}'")
 answer = send(form, gone)
@@ -210,7 +245,9 @@ log = subprocess.run(['docker', 'logs', '--since', STARTED, WEB], capture_output
 lines = (log.stdout + log.stderr).splitlines()
 ours = [x for x in lines if '"newsletterbridge"' in x.replace('\\', '')]
 check('the log has outcomes and no address', all(any(o in x for x in ours) for o in ('unavailable', 'created', 'unchanged', 'refused', 'list_missing', 'confirmation_failed')) and not any('nl-e2e' in x for x in ours), ours[-6:])
+check('no other log line has an address either', not any('nl-e2e' in x for x in lines), [x for x in lines if 'nl-e2e' in x][:3])
 bad = [x for x in lines if re.search(r'PHP (Warning|Fatal|Deprecated|Notice)|listener_error', x)]
 check('no PHP warning or failed listener', not bad, bad[-3:])
+print('page', ROOT + '/index.php')
 print('failed:', failed)
 sys.exit(1 if failed else 0)

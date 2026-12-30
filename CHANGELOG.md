@@ -4,6 +4,35 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-29
+
+**This version needs PHP 8.4 or newer.** On Joomla, look under *System → System Information*; on WordPress, under
+*Tools → Site Health → Info → Server*. With PHP 8.3, ask your host to switch the site to 8.4 first. Until then your site
+stays on 0.1.1, which keeps working but gets no more updates, security fixes included.
+
+### Changed
+
+- **PHP 8.4 or newer is required** (it was 8.3). Neither CMS installs this version on an older PHP.
+- Yoolab Bridged Forms 0.7.1 or newer is asked for, and the administrator is told when an older one is active: 0.7.0
+  could pass on addresses that Gravity Forms had not checked. Take the latest one: 0.7.2 and later close flaws of its own.
+
+### Added
+
+- **Notice of new versions on WordPress.** The plugins screen shows new releases, with WordPress's own "update now" and
+  automatic updates (off until you turn them on). The downloaded file must match the checksum of the release, or nothing
+  is installed. Versions 0.1.0 and 0.1.1 do not look for updates: on WordPress install this one by hand, once. Joomla
+  already shows new releases.
+- Each release comes with a list of what is inside it (SBOM, CycloneDX format).
+
+### Fixed
+
+- **A fault in the plugin or in AcyMailing no longer reaches the visitor or the page**: a damaged table, an interrupted
+  update, a warning printed in the middle of the form's answer. The form is sent as usual, nobody is subscribed, and the
+  PHP error log gets one line without personal data. The administrator is told when the plugin cannot start or
+  AcyMailing does not answer. Running out of memory or time cannot be caught this way.
+- With double opt-in switched off, a new visitor who ticked two newsletter boxes joined only the first list.
+- Joomla: saving a form replaces its settings in one step, so a sign-up in the same moment cannot miss them.
+
 ## [0.1.1] - 2026-12-29
 
 ### Security

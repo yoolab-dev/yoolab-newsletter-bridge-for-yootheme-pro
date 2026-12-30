@@ -10,6 +10,7 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\Event\Priority;
 use Joomla\Event\SubscriberInterface;
+use NewsletterBridge\Guard;
 use NewsletterBridge\Joomla\AcyMailingComponent;
 use NewsletterBridge\Requirements;
 use YOOtheme\Application;
@@ -17,6 +18,9 @@ use YOOtheme\Application;
 // Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).
 final class NewsletterBridge extends CMSPlugin implements SubscriberInterface
 {
+    /** True once our classes can be loaded. False: the files are incomplete (an interrupted update). */
+    private ?bool $ready = null;
+
     public static function getSubscribedEvents(): array
     {
         return [
@@ -30,13 +34,10 @@ final class NewsletterBridge extends CMSPlugin implements SubscriberInterface
     public function onAfterInitialise(): void
     {
         // YOOtheme Pro is not installed: stay inert.
-        if (!class_exists(Application::class, false)) {
+        if (!class_exists(Application::class, false) || !$this->ready()) {
             return;
         }
-
-        require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
-
-        Application::getInstance()->load(dirname(__DIR__, 2) . '/modules/*/bootstrap.php');
+        Guard::run('boot', static fn() => Application::getInstance()->load(dirname(__DIR__, 2) . '/modules/*/bootstrap.php'));
     }
 
     /** Says what is missing, on the administrator's dashboard and plugin list. YOOtheme does not start there. */
@@ -50,13 +51,42 @@ final class NewsletterBridge extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
-
-        // The events came with this file, in Bridged Forms 0.7.0.
-        $events = PluginHelper::isEnabled('system', 'bfforms') && is_file(JPATH_PLUGINS . '/system/bfforms/modules/bfforms/src/Events.php');
-        $problem = Requirements::problem($events, AcyMailingComponent::provider(), str_replace('-', '_', $app->getLanguage()->getTag()));
+        $problem = $this->ready()
+            ? Guard::run('notices', static fn(): string => Requirements::problem(self::bridgedForms(), AcyMailingComponent::provider(), str_replace('-', '_', $app->getLanguage()->getTag())), '')
+            : 'The plugin could not start, so nobody is subscribed. The PHP error log has the reason; installing it again usually repairs it.';
         if ($problem !== '') {
             $app->enqueueMessage(htmlspecialchars('Yoolab Newsletter Bridge: ' . $problem, ENT_QUOTES, 'UTF-8'), 'warning');
         }
+    }
+
+    private function ready(): bool
+    {
+        if ($this->ready === null) {
+            $this->ready = false;
+            try {
+                foreach (['/vendor/autoload.php', '/modules/newsletterbridge/bootstrap.php', '/modules/newsletterbridge-joomla/bootstrap.php'] as $file) {
+                    // Requiring a missing file ends the request; no catch would see it.
+                    is_file(dirname(__DIR__, 2) . $file) || throw new \RuntimeException('Missing file: ' . $file);
+                }
+                require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
+                $this->ready = class_exists(Guard::class);
+            } catch (\Throwable $e) {
+                error_log('newsletterbridge ' . json_encode(['event' => 'failed', 'level' => 'error', 'where' => 'boot', 'error' => $e::class, 'message' => $e->getMessage()], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
+            }
+        }
+
+        return $this->ready;
+    }
+
+    /** The version of the active Bridged Forms; null when it is off or older than its events (0.7.0). */
+    private static function bridgedForms(): ?string
+    {
+        $folder = JPATH_PLUGINS . '/system/bfforms';
+        if (!PluginHelper::isEnabled('system', 'bfforms') || !is_file($folder . '/modules/bfforms/src/Events.php')) {
+            return null;
+        }
+        $manifest = simplexml_load_file($folder . '/bfforms.xml');
+
+        return $manifest === false ? null : (string) $manifest->version;
     }
 }

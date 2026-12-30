@@ -4,6 +4,8 @@
     "AcyMailing has no sender address yet, so it cannot send its confirmation email. Set the address in AcyMailing first.": "AcyMailing n’a pas encore d’adresse d’expéditeur et ne peut donc pas envoyer son e-mail de confirmation. Définissez d’abord l’adresse dans AcyMailing.",
     "Visitors who tick this box are subscribed to this AcyMailing list. Say so in the label.": "Les visiteurs qui cochent cette case sont abonnés à cette liste AcyMailing. Indiquez-le dans le libellé.",
     "Use as the newsletter subscriber's name": "Utiliser comme nom de l’abonné à la newsletter",
-    "Install and activate Yoolab Bridged Forms 0.7.0 or newer. Until then, nobody is subscribed.": "Installez et activez Yoolab Bridged Forms 0.7.0 ou plus récent. D’ici là, personne n’est abonné.",
-    "Install and activate AcyMailing. Until then, nobody is subscribed.": "Installez et activez AcyMailing. D’ici là, personne n’est abonné."
+    "Install and activate Yoolab Bridged Forms 0.7.1 or newer. Until then, nobody is subscribed.": "Installez et activez Yoolab Bridged Forms 0.7.1 ou plus récent. D’ici là, personne n’est abonné.",
+    "Update Yoolab Bridged Forms to 0.7.1 or newer. The version on this site can pass on addresses that the form plugin did not check.": "Mettez à jour Yoolab Bridged Forms vers la version 0.7.1 ou plus récente. La version de ce site peut transmettre des adresses que l’extension de formulaires n’a pas vérifiées.",
+    "Install and activate AcyMailing. Until then, nobody is subscribed.": "Installez et activez AcyMailing. D’ici là, personne n’est abonné.",
+    "AcyMailing does not answer as expected, so visitors may not be subscribed. The PHP error log has the reason.": "AcyMailing ne répond pas comme prévu : les visiteurs ne sont peut-être pas abonnés. Le journal d’erreurs PHP en donne la raison."
 }

@@ -16,6 +16,9 @@ final class AcyMailing implements Provider
     /** One confirmation email per address in this time, however often the form is sent. */
     private const RESEND_SECONDS = 900;
 
+    /** @var array<int, true> subscribers created in this request: theirs is every list ticked in the same form */
+    private array $created = [];
+
     /** @param \Closure(): string $init Path of AcyMailing's init.php, or '' when it is not active. */
     public function __construct(
         private readonly \Closure $init,
@@ -44,7 +47,7 @@ final class AcyMailing implements Provider
 
     public function canSend(): bool
     {
-        return trim((string) acym_config()->get('from_email', '')) !== '';
+        return trim(self::setting('from_email')) !== '';
     }
 
     public function lists(): array
@@ -86,6 +89,7 @@ final class AcyMailing implements Provider
             if ($id === 0) {
                 return Outcome::Failed;
             }
+            $this->created[$id] = true;
             $users->subscribe([$id], [$listId]);
 
             return self::confirmationFailed($users) ? Outcome::ConfirmationFailed : Outcome::Created;
@@ -95,8 +99,9 @@ final class AcyMailing implements Provider
         // stored name stays, and AcyMailing's "none may change it" (its default) is obeyed. An address
         // still waiting for its confirmation receives no newsletter before confirming: safe to add, unless
         // its owner already left a list or the site switched it off. Then nobody else may sign it up again.
-        $waiting = empty($user->confirmed) && (int) acym_config()->get('require_confirmation', 1) === 1;
-        $free = $waiting && !empty($user->active) && !self::left($users, (int) $user->id);
+        $waiting = empty($user->confirmed) && self::setting('require_confirmation', '1') === '1';
+        $free = isset($this->created[(int) $user->id])
+            || ($waiting && !empty($user->active) && !self::left($users, (int) $user->id));
         if (!$free && !$users->canChangeSubscriptions(null, $email)) {
             return Outcome::Refused;
         }
@@ -110,6 +115,13 @@ final class AcyMailing implements Provider
         }
 
         return $added ? Outcome::Subscribed : Outcome::Unchanged;
+    }
+
+    private static function setting(string $name, string $default = ''): string
+    {
+        $value = acym_config()->get($name, $default);
+
+        return is_scalar($value) ? (string) $value : $default;
     }
 
     /** Whether this subscriber unsubscribed from any list. */

@@ -13,7 +13,10 @@ final class DatabaseLock implements Lock
 
     public function hold(string $key, \Closure $work): mixed
     {
-        global $wpdb;
+        $wpdb = $GLOBALS['wpdb'] ?? null;
+        if (!$wpdb instanceof \wpdb) {
+            return $work();
+        }
         // WordPress writes failed queries to the error log, with the address in them.
         $quiet = $wpdb->suppress_errors(true);
         // Keyed hash: the key holds an address. The site's own salts keep sites on one server apart.

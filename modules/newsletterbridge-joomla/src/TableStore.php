@@ -23,21 +23,38 @@ final class TableStore implements SettingsStore
             ->where($db->quoteName('form') . ' = :form')
             ->bind(':form', $form);
 
-        return FormSettings::fromArray(json_decode((string) $db->setQuery($query)->loadResult(), true));
+        $json = $db->setQuery($query)->loadResult();
+
+        return is_string($json) ? FormSettings::fromArray(json_decode($json, true)) : null;
     }
 
     public function set(string $form, ?FormSettings $settings): void
     {
         $db = self::db();
+        if ($settings === null) {
+            $query = $db->getQuery(true)
+                ->delete($db->quoteName(self::TABLE))
+                ->where($db->quoteName('form') . ' = :form')
+                ->bind(':form', $form);
+            $db->setQuery($query)->execute();
+
+            return;
+        }
+        // One statement, never delete and insert: a fault or a visitor in between would find no settings.
+        $row = (object) ['form' => $form, 'settings' => json_encode($settings->toArray(), JSON_THROW_ON_ERROR)];
+        $this->has($form) ? $db->updateObject(self::TABLE, $row, 'form') : $db->insertObject(self::TABLE, $row);
+    }
+
+    private function has(string $form): bool
+    {
+        $db = self::db();
         $query = $db->getQuery(true)
-            ->delete($db->quoteName(self::TABLE))
+            ->select('COUNT(*)')
+            ->from($db->quoteName(self::TABLE))
             ->where($db->quoteName('form') . ' = :form')
             ->bind(':form', $form);
-        $db->setQuery($query)->execute();
-        if ($settings !== null) {
-            $row = (object) ['form' => $form, 'settings' => json_encode($settings->toArray(), JSON_THROW_ON_ERROR)];
-            $db->insertObject(self::TABLE, $row);
-        }
+
+        return is_numeric($count = $db->setQuery($query)->loadResult()) && (int) $count > 0;
     }
 
     private static function db(): DatabaseInterface

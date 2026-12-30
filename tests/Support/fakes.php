@@ -105,6 +105,12 @@ namespace AcyMailing\Classes {
 
 namespace YOOtheme {
     class Translator {}
+
+    /** The container: what a test put there, or a fault, as when a file is missing. */
+    function app(string $id): object
+    {
+        return $GLOBALS['nb_services'][$id] ?? throw new \Error("Class \"{$id}\" not found, ada@x.test");
+    }
 }
 
 namespace {
@@ -184,6 +190,9 @@ namespace NewsletterBridge\Tests\Support {
         /** @var array<string, string> */
         public array $lists = ['3' => 'News', '4' => 'News'];
         public ?\Throwable $throws = null;
+        /** What asking about the lists or the sender throws. */
+        public ?\Throwable $broken = null;
+        public string $prints = '';
 
         public function id(): string
         {
@@ -197,17 +206,18 @@ namespace NewsletterBridge\Tests\Support {
 
         public function canSend(): bool
         {
-            return $this->canSend;
+            return $this->broken === null ? $this->canSend : throw $this->broken;
         }
 
         public function lists(): array
         {
-            return $this->lists;
+            return $this->broken === null ? $this->lists : throw $this->broken;
         }
 
         public function subscribe(string $email, string $name, string $listId): Outcome
         {
             $this->calls[] = [$email, $name, $listId];
+            echo $this->prints;
             if ($this->throws !== null) {
                 throw $this->throws;
             }

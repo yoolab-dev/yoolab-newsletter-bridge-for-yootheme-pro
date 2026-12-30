@@ -27,6 +27,12 @@ Only the latest release gets security fixes. Update before you report, if you ca
 - **The confirmation email repeats the name**, so a name that could carry a message (link, address, markup, line break,
   long number) is left out. Short plain text cannot be told from a name.
 - **Data:** which form subscribes to which list is stored in one WordPress option or one Joomla table, and is never in the page.
-  Subscribers are stored by AcyMailing only. The log holds ids and outcomes, never an address, a name or an
-  error message. The plugin sets no cookies and makes no external requests.
+  Subscribers are stored by AcyMailing only. The log holds ids and outcomes, never an address or a name; about a
+  submission not even an error message, because it may quote them. The plugin sets no cookies. Its only external request is
+  WordPress's check for a new version on GitHub, without the site's address.
+- **Faults** are caught where the CMS, YOOtheme and Bridged Forms call the plugin: the form's answer and the entry are not
+  touched, and nobody is subscribed. The visitor is not told; the reason is in the PHP error log.
+- **Updates:** version, checksum and zip all come from this repository's releases over HTTPS. The checksum catches a
+  damaged or swapped file, not a takeover of the repository itself. The update file can only name a version: the
+  download address is built by the plugin and always points here.
 - **Confirmation (double opt-in)** is AcyMailing's setting. This plugin does not change it.

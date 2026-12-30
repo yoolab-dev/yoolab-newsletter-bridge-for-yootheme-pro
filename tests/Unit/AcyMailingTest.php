@@ -90,6 +90,17 @@ it('needs no email when the site asks for no confirmation', function () {
     expect($this->acy->subscribe('ada@x.test', 'Ada', '1'))->toBe(Outcome::Created)->and(Acy::$mails)->toBe([]);
 });
 
+it('takes every list ticked in one form, also without confirmation', function () {
+    Acy::$config['require_confirmation'] = 0;
+    Acy::$lists[2] = (object) ['id' => '2', 'name' => 'Offers', 'type' => 'standard', 'active' => '1'];
+    $this->acy->subscribe('ada@x.test', 'Ada', '1');
+    expect($this->acy->subscribe('ada@x.test', 'Ada', '2'))->toBe(Outcome::Subscribed)
+        ->and(Acy::$users['ada@x.test']->lists)->toBe([1, 2]);
+
+    $later = new AcyMailing(fn(): string => __FILE__, $this->throttle, $this->lock);
+    expect($later->subscribe('ada@x.test', 'Ada', '1'))->toBe(Outcome::Refused);
+});
+
 it('reports a subscriber AcyMailing did not save', function () {
     Acy::$saves = false;
     expect($this->acy->subscribe('ada@x.test', 'Ada', '1'))->toBe(Outcome::Failed);
@@ -102,6 +113,7 @@ it('leaves alone who left a list, or was switched off, before confirming', funct
     }
     $this->throttle->seen = [];
     $lists = Acy::$users['ada@x.test']->lists;
+    $this->acy = new AcyMailing(fn(): string => __FILE__, $this->throttle, $this->lock); // a later request
 
     expect($this->acy->subscribe('ada@x.test', 'Mallory', '1'))->toBe(Outcome::Refused)
         ->and(Acy::$users['ada@x.test']->lists)->toBe($lists)

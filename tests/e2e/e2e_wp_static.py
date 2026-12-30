@@ -29,7 +29,6 @@ LAB = os.environ['LAB']  # no default: never the shared lab by accident
 CLI = ['docker', 'compose', '-p', LAB, '-f', FORMS + '/dev/wordpress/compose.yml', 'run', '--rm', '-T', 'cli', 'wp', '--user=admin']
 WEB, ORIGIN, PORT = LAB + '-web-1', 'http://127.0.0.1:8092', 8336
 SITE = f'http://127.0.0.1:{PORT}'
-CPUS = ['taskset', '-c', '0-7']
 RUN = STARTED = str(int(time.time()))
 # Next to Bridged Forms' own modules, so YOOtheme loads it. The add-on is that repository's test helper.
 PROBE = '/var/www/html/wp-content/plugins/yoolab-bridged-forms-for-yootheme-pro/modules/event-probe'
@@ -156,9 +155,9 @@ tmp = tempfile.mkdtemp(prefix='nl-static.')
 out = os.path.join(tmp, 'out')
 worker = None
 try:
-    subprocess.run([*CPUS, 'go', 'build', '-o', tmp + '/exporter', './cmd/exporter'], cwd=EXPORTER + '/engine', check=True)
+    subprocess.run(['go', 'build', '-o', tmp + '/exporter', './cmd/exporter'], cwd=EXPORTER + '/engine', check=True)
     token, forward = (cli('static-export', c, 'generate').strip().splitlines()[-1] for c in ('token', 'forward-secret'))
-    r = subprocess.run([*CPUS, tmp + '/exporter', 'export', '--origin', ORIGIN, '--public-url', SITE, '--out', out,
+    r = subprocess.run([tmp + '/exporter', 'export', '--origin', ORIGIN, '--public-url', SITE, '--out', out,
                         '--worker-dir', EXPORTER + '/worker', '--pagefind-bin', 'none'],
                        env={**os.environ, 'EXPORTER_TOKEN': token}, capture_output=True, text=True, check=False)
     check('the export passes its gates', r.returncode == 0, r.stdout[-500:] + r.stderr[-500:])
@@ -174,7 +173,7 @@ try:
     with open(out + '/.dev.vars', 'w', encoding='utf8') as f:
         f.write(f'ORIGIN_URL="{ORIGIN}"\nFORWARD_SECRET="{forward}"\n')
     log = open(tmp + '/worker.log', 'w+', encoding='utf8')
-    worker = subprocess.Popen([*CPUS, EXPORTER + '/worker/node_modules/.bin/wrangler', 'dev', '--config', 'wrangler.jsonc', '--ip', '127.0.0.1',
+    worker = subprocess.Popen([EXPORTER + '/worker/node_modules/.bin/wrangler', 'dev', '--config', 'wrangler.jsonc', '--ip', '127.0.0.1',
                                '--port', str(PORT), '--inspector-port', '0', '--local', '--persist-to', '.wrangler/state', '--test-scheduled'],
                               cwd=out, env={**os.environ, 'WRANGLER_SEND_METRICS': 'false', 'CI': '1'}, stdout=log, stderr=log, start_new_session=True)
     check('the static site is served', up(SITE + '/'), open(tmp + '/worker.log', encoding='utf8').read()[-600:])

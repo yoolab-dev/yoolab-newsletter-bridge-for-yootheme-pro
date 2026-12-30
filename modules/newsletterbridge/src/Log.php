@@ -12,4 +12,16 @@ final class Log
     {
         error_log((string) json_encode(['plugin' => 'newsletterbridge', 'level' => $level, 'event' => $event] + $context, JSON_UNESCAPED_SLASHES));
     }
+
+    /** A fault while handling a submission: class and place only, the message may quote the address. */
+    public static function fault(string $where, \Throwable $e): void
+    {
+        self::write('error', 'failed', ['where' => $where] + self::place($e));
+    }
+
+    /** @return array{error: string, at: string} */
+    public static function place(\Throwable $e): array
+    {
+        return ['error' => $e::class, 'at' => basename($e->getFile()) . ':' . $e->getLine()];
+    }
 }
