@@ -7,6 +7,7 @@
     <version>{{VERSION}}</version>
     <description>Subscribes the visitors of a Yoolab Bridged Forms form to an AcyMailing list when they tick the box. Not affiliated with YOOtheme GmbH or AcyMailing.</description>
     <creationDate>{{DATE}}</creationDate>
+    <copyright>(C) 2026 Yoolab</copyright>
     <license>MIT</license>
     <namespace path="src">Joomla\Plugin\System\NewsletterBridge</namespace>
     <scriptfile>script.php</scriptfile>
