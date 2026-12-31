@@ -104,7 +104,23 @@ namespace AcyMailing\Classes {
 }
 
 namespace YOOtheme {
-    class Translator {}
+    /** The editor's translator: the admin's language, and the files it was handed. */
+    class Translator
+    {
+        public string $locale = 'en_GB';
+        /** @var list<string> */
+        public array $resources = [];
+
+        public function getLocale(): string
+        {
+            return $this->locale;
+        }
+
+        public function addResource(string $file): void
+        {
+            $this->resources[] = $file;
+        }
+    }
 
     /** The container: what a test put there, or a fault, as when a file is missing. */
     function app(string $id): object
@@ -156,9 +172,12 @@ namespace NewsletterBridge\Tests\Support {
     {
         /** @var list<string> */
         public array $seen = [];
+        /** @var array<string, int> how long each key was to be kept, in seconds */
+        public array $kept = [];
 
         public function allow(string $key, int $seconds): bool
         {
+            $this->kept[$key] = $seconds;
             if (in_array($key, $this->seen, true)) {
                 return false;
             }

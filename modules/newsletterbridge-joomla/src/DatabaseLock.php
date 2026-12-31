@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace NewsletterBridge\Joomla;
 
-use Joomla\CMS\Factory;
-use Joomla\Database\DatabaseInterface;
 use NewsletterBridge\Lock;
 use NewsletterBridge\Log;
 
@@ -30,7 +28,7 @@ final class DatabaseLock implements Lock
     private static function query(string $call): void
     {
         try {
-            $db = Factory::getContainer()->get(DatabaseInterface::class);
+            $db = Db::get();
             if ($db->getServerType() === 'mysql') {
                 $db->setQuery("SELECT {$call}")->loadResult();
             }

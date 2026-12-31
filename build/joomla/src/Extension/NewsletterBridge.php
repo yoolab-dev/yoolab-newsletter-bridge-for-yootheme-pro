@@ -6,6 +6,7 @@ namespace Joomla\Plugin\System\NewsletterBridge\Extension;
 
 defined('_JEXEC') or exit;
 
+use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\Event\Priority;
@@ -21,6 +22,7 @@ final class NewsletterBridge extends CMSPlugin implements SubscriberInterface
     /** True once our classes can be loaded. False: the files are incomplete (an interrupted update). */
     private ?bool $ready = null;
 
+    /** @return array<string, string|array{string, int}> */
     public static function getSubscribedEvents(): array
     {
         return [
@@ -44,15 +46,17 @@ final class NewsletterBridge extends CMSPlugin implements SubscriberInterface
     public function onAfterDispatch(): void
     {
         $app = $this->getApplication();
-        if (!$app?->isClient('administrator')
+        // The plugin gets an interface that knows no document; the web applications have one, set by now.
+        if (!$app instanceof CMSApplication
+            || !$app->isClient('administrator')
             || !in_array($app->getInput()->getCmd('option'), ['com_cpanel', 'com_plugins'], true)
             || !$app->getIdentity()?->authorise('core.manage', 'com_plugins')
-            || $app->getDocument()->getType() !== 'html') {
+            || $app->getDocument()?->getType() !== 'html') {
             return;
         }
 
         $problem = $this->ready()
-            ? Guard::run('notices', static fn(): string => Requirements::problem(self::bridgedForms(), AcyMailingComponent::provider(), str_replace('-', '_', $app->getLanguage()->getTag())), '')
+            ? Guard::run('notices', static fn(): string => Requirements::problem(self::bridgedForms(), AcyMailingComponent::provider(), str_replace('-', '_', $app->getLanguage()?->getTag() ?? 'en-GB')), '')
             : 'The plugin could not start, so nobody is subscribed. The PHP error log has the reason; installing it again usually repairs it.';
         if ($problem !== '') {
             $app->enqueueMessage(htmlspecialchars('Yoolab Newsletter Bridge: ' . $problem, ENT_QUOTES, 'UTF-8'), 'warning');

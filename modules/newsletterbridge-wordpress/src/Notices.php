@@ -33,7 +33,7 @@ final class Notices
         }
         $folder = explode('/', plugin_basename((string) (new \ReflectionClass(Events::class))->getFileName()))[0];
         foreach (get_plugins('/' . $folder) as $plugin) {
-            return $plugin['Version'];
+            return is_string($plugin['Version'] ?? null) ? $plugin['Version'] : null;
         }
 
         return null;

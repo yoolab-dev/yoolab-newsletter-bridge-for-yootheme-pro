@@ -1,3 +1,6 @@
+includes:
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+
 parameters:
     level: 10
     # Lowest supported PHP (the plugin headers say 8.4).
@@ -13,21 +16,21 @@ parameters:
         - build/joomla/src
         - build/joomla/services
         - build/joomla/script.php
-    # Empty in the stub, real at runtime.
+    # The CMSs' real code, read and never run. WordPress: stubs generated from its code (Composer). Joomla: the
+    # newest line here, the oldest in phpstan.joomla5.neon; bin/joomla-source.sh fetches both. Written by hand is
+    # only what no package has: YOOtheme Pro, AcyMailing and Bridged Forms.
+    scanFiles:
+        - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
+        - stubs/wordpress.stub
+        - stubs/joomla.stub
+        - stubs/yootheme.stub
+        - stubs/acymailing.stub
+        - stubs/bfforms.stub
+    scanDirectories:
+        - vendor/joomla-cms/6/libraries
+    # Set per site; their stub values are placeholders.
     dynamicConstantNames:
         - WP_PLUGIN_DIR
         - JPATH_ADMINISTRATOR
         - JPATH_PLUGINS
         - JVERSION
-    stubFiles:
-        - stubs/yootheme.stub
-        - stubs/wordpress.stub
-        - stubs/joomla.stub
-        - stubs/acymailing.stub
-        - stubs/bfforms.stub
-    scanFiles:
-        - stubs/yootheme.stub
-        - stubs/wordpress.stub
-        - stubs/joomla.stub
-        - stubs/acymailing.stub
-        - stubs/bfforms.stub

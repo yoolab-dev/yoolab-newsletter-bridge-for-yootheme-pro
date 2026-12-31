@@ -1,7 +1,10 @@
 // A visitor signs up in a browser. run.sh fills SITE, URL, WANTED and RUN, and looks into AcyMailing afterwards.
+// Answers {results, dropped}. dropped: the lab's requests that Chrome gave up because a network address appeared or
+// disappeared on the machine (any Docker container that starts or stops). With one of them the visit is void, whatever
+// the checks say, and run.sh repeats it.
 async main => {
   const site = 'SITE', url = 'URL';
-  const results = [];
+  const results = [], dropped = [];
   const check = (name, pass, detail = '') => results.push({ name: `${site} ${name}`, pass: !!pass, detail: pass ? '' : JSON.stringify(detail) });
   const browser = main.context().browser();
   // A runner that quietly falls back to Chrome would record a test that never ran.
@@ -11,6 +14,9 @@ async main => {
 
   async function visit(who, newsletter, javaScriptEnabled = true) {
     const context = await browser.newContext({ javaScriptEnabled, viewport: { width: newsletter ? 1280 : 390, height: 800 } });
+    context.on('requestfailed', request => {
+      if (request.failure()?.errorText === 'net::ERR_NETWORK_CHANGED' && request.url().startsWith('http://localhost:')) dropped.push(request.url());
+    });
     const page = await context.newPage();
     const errors = [];
     // WebKit reports this notice on the Joomla pages with this plugin switched off too (compared 2026-12-29), and the
@@ -34,7 +40,9 @@ async main => {
       check(`${who}: the form is sent`, answer.status() === 200 && JSON.parse(text).status === 'sent', text.slice(0, 300));
       await page.waitForTimeout(500);
     } else {
-      await page.waitForLoadState('load');
+      // The answer sends the browser back to the page, with the outcome in the address. Waiting for "load" is not enough:
+      // the page that is still shown loaded long ago, and WebKit had not always left it yet (five sites at the same time).
+      await page.waitForURL(address => /bf_status=/.test(address.toString()), { timeout: 20000 }).catch(() => {});
       check(`${who}: the form is sent`, answer.status() === 303 && /bf_status=sent/.test(page.url()), [answer.status(), page.url()]);
     }
     // Without JavaScript, Bridged Forms 0.7.2 shows no message for a form designed in the builder: not ours to check.
@@ -43,8 +51,10 @@ async main => {
     await context.close();
   }
 
-  await visit('plain', false);
-  await visit('ticked', true);
-  await visit('noscript', true, false);
-  return JSON.stringify(results);
+  // At the same time: three visitors with an address each, and each of them waits as long as a person needs.
+  const visits = await Promise.allSettled([visit('plain', false), visit('ticked', true), visit('noscript', true, false)]);
+  // A visitor who lost a request may have stopped halfway: that is the void run, not a failure of its own.
+  const stopped = visits.find(v => v.status === 'rejected');
+  if (stopped && !dropped.length) throw stopped.reason;
+  return JSON.stringify({ results, dropped });
 }

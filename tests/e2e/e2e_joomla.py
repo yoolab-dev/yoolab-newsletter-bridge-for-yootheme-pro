@@ -1,7 +1,7 @@
 """Newsletter Bridge, end to end over HTTP (Joomla): first with AcyMailing switched off (storage, the editor's
 settings, notices, a form that keeps working), then with it on. See README.md here for the lab it needs.
 
-    python3 -I tests/e2e/e2e_joomla.py [joomla|joomla54]
+    python3 -I tests/e2e/e2e_joomla.py [joomla|joomla54|joomla-php85]
 
 Leaves its form, design, page and subscribers in the lab ("NL ..." and *@nl-e2e.test). Switches AcyMailing
 off and on, and gives the container a sendmail that writes to a file.
@@ -12,6 +12,7 @@ import http.cookiejar
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import time
@@ -20,11 +21,11 @@ import urllib.parse
 import urllib.request
 
 SITE = sys.argv[1] if sys.argv[1:] else 'joomla'
-DATABASE, PORT = {'joomla': ('joomla6', 8831), 'joomla54': ('joomla54', 8832)}[SITE]
+DATABASE, PORT = {'joomla': ('joomla6', 8831), 'joomla54': ('joomla54', 8832), 'joomla-php85': ('joomla85', 8834)}[SITE]
 WEB, DB, ROOT = f'newsletterbridge-lab-{SITE}-1', 'newsletterbridge-lab-db-1', f'http://localhost:{PORT}'
 ADMIN = ROOT + '/administrator/index.php'
 SCREEN = ADMIN + '?option=com_ajax&plugin=bfforms&group=system&format=html'
-STARTED = RUN = str(int(time.time()))
+RUN = str(int(time.time()))
 failed = 0
 
 
@@ -57,8 +58,26 @@ def acymailing(on):
     db(f"update jl_extensions set enabled={int(on)} where element='com_acym'")
 
 
-def sh(cmd, **kw):
-    return subprocess.run(['docker', 'exec', '-i', WEB, 'sh', '-c', cmd], capture_output=True, text=True, check=True, **kw).stdout
+def sh(cmd, *args, **kw):
+    return subprocess.run(['docker', 'exec', '-i', WEB, 'sh', '-c', cmd, *args], capture_output=True, text=True, check=True, **kw).stdout
+
+
+def log_mark():
+    """Writes a line of its own into the site's log."""
+    line = f'e2e-{int(time.time())}-{secrets.token_hex(8)}'
+    sh('echo "$0" >/proc/1/fd/2', line)
+    return line
+
+
+def log(start):
+    """What was logged since that line. Docker collects the output with a delay: a second line, written now, shows that nothing is missing."""
+    end = log_mark()
+    for _ in range(200):
+        text = subprocess.run(['docker', 'logs', '--since', start.split('-')[1], WEB], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=True).stdout
+        if start in text and end in text:
+            return text.split(start, 1)[1].split(end, 1)[0]
+        time.sleep(0.05)
+    sys.exit('the log does not show the lines written into it')
 
 
 def mail_server(works):
@@ -75,6 +94,7 @@ def person(email):
     return row.split('\t') if row else []
 
 
+STARTED = log_mark()
 sh('echo "sendmail_path=/usr/local/bin/mail-sink" > /usr/local/etc/php/conf.d/zz-mail-sink.ini; touch /tmp/php-mail.txt; chmod 666 /tmp/php-mail.txt; apachectl graceful 2>/dev/null')
 mail_server(True)
 acymailing(False)
@@ -241,13 +261,16 @@ answer = send(form, nomail)
 check('a confirmation email that cannot go out does not reach the visitor', answer[:2] == (200, 'sent') and person(nomail), (answer, person(nomail)))
 mail_server(True)
 
-log = subprocess.run(['docker', 'logs', '--since', STARTED, WEB], capture_output=True, text=True, check=False)
-lines = (log.stdout + log.stderr).splitlines()
+lines = log(STARTED).splitlines()
 ours = [x for x in lines if '"newsletterbridge"' in x.replace('\\', '')]
 check('the log has outcomes and no address', all(any(o in x for x in ours) for o in ('unavailable', 'created', 'unchanged', 'refused', 'list_missing', 'confirmation_failed')) and not any('nl-e2e' in x for x in ours), ours[-6:])
 check('no other log line has an address either', not any('nl-e2e' in x for x in lines), [x for x in lines if 'nl-e2e' in x][:3])
-bad = [x for x in lines if re.search(r'PHP (Warning|Fatal|Deprecated|Notice)|listener_error', x)]
-check('no PHP warning or failed listener', not bad, bad[-3:])
+# A warning or an error of any code counts: the plugin may have called the other code wrongly. A deprecation or a notice
+# counts when it is about this plugin; those of other code (only the sites on the newest PHP report them) are printed
+# as notes by run.sh ("silent").
+bad = [x for x in lines if 'listener_error' in x or re.search(r'PHP (Warning|Fatal|Parse)', x)
+       or (re.search(r'PHP (Deprecated|Notice)', x) and re.search(r'newsletter-?bridge', x, re.I))]
+check('no PHP warning, nothing from PHP about the plugin, no failed listener', not bad, bad[-3:])
 print('page', ROOT + '/index.php')
 print('failed:', failed)
 sys.exit(1 if failed else 0)

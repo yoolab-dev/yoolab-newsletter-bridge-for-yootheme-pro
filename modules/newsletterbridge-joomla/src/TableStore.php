@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace NewsletterBridge\Joomla;
 
-use Joomla\CMS\Factory;
-use Joomla\Database\DatabaseInterface;
 use NewsletterBridge\FormSettings;
 use NewsletterBridge\SettingsStore;
 
@@ -16,11 +14,11 @@ final class TableStore implements SettingsStore
 
     public function get(string $form): ?FormSettings
     {
-        $db = self::db();
-        $query = $db->createQuery()
-            ->select($db->quoteName('settings'))
-            ->from($db->quoteName(self::TABLE))
-            ->where($db->quoteName('form') . ' = :form')
+        $db = Db::get();
+        $query = Db::query($db)
+            ->select(Db::name($db, 'settings'))
+            ->from(Db::name($db, self::TABLE))
+            ->where(Db::name($db, 'form') . ' = :form')
             ->bind(':form', $form);
 
         $json = $db->setQuery($query)->loadResult();
@@ -30,11 +28,11 @@ final class TableStore implements SettingsStore
 
     public function set(string $form, ?FormSettings $settings): void
     {
-        $db = self::db();
+        $db = Db::get();
         if ($settings === null) {
-            $query = $db->createQuery()
-                ->delete($db->quoteName(self::TABLE))
-                ->where($db->quoteName('form') . ' = :form')
+            $query = Db::query($db)
+                ->delete(Db::name($db, self::TABLE))
+                ->where(Db::name($db, 'form') . ' = :form')
                 ->bind(':form', $form);
             $db->setQuery($query)->execute();
 
@@ -47,18 +45,13 @@ final class TableStore implements SettingsStore
 
     private function has(string $form): bool
     {
-        $db = self::db();
-        $query = $db->createQuery()
+        $db = Db::get();
+        $query = Db::query($db)
             ->select('COUNT(*)')
-            ->from($db->quoteName(self::TABLE))
-            ->where($db->quoteName('form') . ' = :form')
+            ->from(Db::name($db, self::TABLE))
+            ->where(Db::name($db, 'form') . ' = :form')
             ->bind(':form', $form);
 
         return is_numeric($count = $db->setQuery($query)->loadResult()) && (int) $count > 0;
-    }
-
-    private static function db(): DatabaseInterface
-    {
-        return Factory::getContainer()->get(DatabaseInterface::class);
     }
 }

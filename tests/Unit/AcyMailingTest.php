@@ -33,11 +33,13 @@ it('cannot send without a sender address', function () {
     expect($this->acy->canSend())->toBeTrue();
     Acy::$config['from_email'] = ' ';
     expect($this->acy->canSend())->toBeFalse();
+    unset(Acy::$config['from_email']); // never set: AcyMailing's first-run screen was not finished
+    expect($this->acy->canSend())->toBeFalse();
 });
 
 it('creates an unconfirmed subscriber with one email', function () {
     expect($this->acy->subscribe('ada@x.test', 'Ada', '1'))->toBe(Outcome::Created)
-        ->and(Acy::$users['ada@x.test'])->name->toBe('Ada')->confirmed->toBe(0)->lists->toBe([1])
+        ->and(Acy::$users['ada@x.test'])->name->toBe('Ada')->confirmed->toBe(0)->lists->toBe([1])->source->toBe('Yoolab Newsletter Bridge')
         ->and(Acy::$mails)->toBe(['ada@x.test']);
 });
 
@@ -55,7 +57,8 @@ it('does not let repeated forms flood an inbox, and keeps the first name', funct
 
     $this->throttle->seen = [];
     $this->acy->subscribe('ada@x.test', 'Mallory', '1');
-    expect(Acy::$mails)->toHaveCount(2);
+    expect(Acy::$mails)->toHaveCount(2)
+        ->and($this->throttle->kept)->toBe(['confirmation:ada@x.test' => 900]); // one email in 15 minutes, as the README says
 });
 
 it('counts one address, however it is written', function () {
@@ -64,6 +67,32 @@ it('counts one address, however it is written', function () {
     Acy::$users['ADA@x.test'] = Acy::$users['ada@x.test'];
     $this->acy->subscribe('ADA@x.test', 'Ada', '1');
     expect(Acy::$mails)->toHaveCount(1);
+});
+
+it('counts one address for the resend limit, however it was typed the first time', function () {
+    $this->acy->subscribe('ADA@x.test', 'Ada', '1');
+    // The stored address need not be written as it was typed: AcyMailing finds it either way.
+    Acy::$users['ada@x.test'] = Acy::$users['ADA@x.test'];
+    Acy::$users['ada@x.test']->email = 'ada@x.test';
+    $this->acy->subscribe('ada@x.test', 'Ada', '1');
+
+    expect(Acy::$mails)->toHaveCount(1)->and($this->throttle->seen)->toBe(['confirmation:ada@x.test']);
+});
+
+it('in a later request, mails again who still waits and never left, and adds another list', function () {
+    Acy::$lists[2] = (object) ['id' => '2', 'name' => 'Offers', 'type' => 'standard', 'active' => '1'];
+    $this->acy->subscribe('ada@x.test', 'Ada', '1');
+    Acy::$users['ada@x.test']->id = '1'; // as AcyMailing reads it from its table: text, like the status of each list
+    $this->throttle->seen = [];
+    $later = new AcyMailing(fn(): string => __FILE__, $this->throttle, $this->lock);
+
+    // AcyMailing lets nobody change a subscription here (its default): only "still waiting, never left" opens the way.
+    expect($later->subscribe('ada@x.test', 'Mallory', '1'))->toBe(Outcome::Unchanged)
+        ->and(Acy::$mails)->toBe(['ada@x.test', 'ada@x.test'])
+        ->and($later->subscribe('ada@x.test', 'Mallory', '2'))->toBe(Outcome::Subscribed)
+        ->and(Acy::$users['ada@x.test']->lists)->toBe([1, 2])
+        ->and(Acy::$mails)->toHaveCount(2)
+        ->and(Acy::$users['ada@x.test']->name)->toBe('Ada');
 });
 
 it('leaves a confirmed subscriber alone unless AcyMailing allows changes', function () {
