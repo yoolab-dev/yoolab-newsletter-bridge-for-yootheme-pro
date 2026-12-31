@@ -3,6 +3,8 @@
 Let the visitors of a form built with [Yoolab Bridged Forms](https://github.com/yoolab-dev/yoolab-bridged-forms-for-yootheme-pro)
 join your newsletter: they tick a box, and they are on the list.
 
+**Website:** [yoolab.dev/plugins/newsletter-bridge](https://yoolab.dev/plugins/newsletter-bridge/) · **Guide:** [yoolab.dev/docs/newsletter-bridge](https://yoolab.dev/docs/newsletter-bridge/)
+
 - **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). Tested with AcyMailing 11.3.1 (free) on WordPress 7.2, Joomla 6.2.2 and Joomla 5.4.12.
 - **Needs:** YOOtheme Pro 5.0 (5.0.60 or newer), Yoolab Bridged Forms 0.7.1 or newer (tested with 0.10.1; 0.7.0 could subscribe an address without Gravity Forms' own checks), AcyMailing (the free edition is enough), PHP 8.4 or newer, and WordPress 7.2 or newer or Joomla 5.4.12 / 6.2.2 or newer.
 - **Form plugins:** the ones Bridged Forms writes to: Gravity Forms, Contact Form 7, WPForms (WordPress); Convert Forms (Joomla).
