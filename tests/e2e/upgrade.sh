@@ -40,9 +40,6 @@ installed() { # <site>: version as the CMS sees it, and whether it is on
         sql "$1" "SELECT CONCAT(JSON_UNQUOTE(JSON_EXTRACT(manifest_cache, '\$.version')), IF(enabled = 1, ' active', ' inactive')) FROM #__extensions WHERE element = 'newsletterbridge' AND folder = 'system'"
     fi
 }
-settings() { # <site>: which box of which form subscribes to which list
-    if [[ "$1" == wordpress ]]; then wp option get newsletterbridge_forms --format=json; else sql "$1" "SELECT form, settings FROM #__newsletterbridge_forms ORDER BY form"; fi
-}
 remove() { # <site>
     if [[ "$1" == wordpress ]]; then
         wp plugin is-installed "$slug" && wp plugin uninstall "$slug" --deactivate >/dev/null
@@ -102,7 +99,7 @@ for site in $sites; do
     settings "$site" >"$work/settings"
     check "$site there are settings to keep" has "$(cat "$work/settings")" acymailing:
 
-    since="$(now)"
+    since="$(log_mark "$site")"
     install_zip "$site" "$(zip_of "$site" "$root/dist" "$version")"
     sleep 3
     check "$site $version installed over it, still on" [ "$(installed "$site")" = "$version active" ]
@@ -131,7 +128,7 @@ PHP
         row="$(wp --user=admin eval "require_once ABSPATH . 'wp-admin/includes/admin.php'; wp_update_plugins(); set_current_screen('plugins'); wp_plugin_update_row('$slug/$slug.php', get_plugins()['$slug/$slug.php']);")"
         check "$site shows the notice on the plugins screen" has "$row" 'There is a new version of Yoolab Newsletter Bridge'
         compose exec -T wordpress sh -c "echo changed >> release-test/$slug-wordpress-$later.zip"
-        compose run --rm -T wp-cli wp plugin update "$slug" >"$work/out.txt" 2>&1 || true
+        compose exec -T wp-cli wp plugin update "$slug" >"$work/out.txt" 2>&1 || true
         check "$site refuses a zip that does not match" has "$(cat "$work/out.txt")" 'does not match the checksum'
         check "$site keeps $version then" [ "$(installed "$site")" = "$version active" ]
         publish "$site"
@@ -153,7 +150,8 @@ PHP
     check "$site settings kept again" [ "$(settings "$site")" = "$(cat "$work/settings")" ]
     check "$site subscribes after the update" signs_up "$site" "$page"
     # A "failed" event is the plugin's own; the rest is PHP's.
-    errors="$(log_since "$site" "$since" | grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' | grep -i newsletter || true)"
+    logged="$(log_since "$site" "$since")"
+    errors="$(grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' <<<"$logged" | grep -i newsletter || true)"
     check "$site no PHP errors from the plugin ${errors:0:600}" [ -z "$errors" ]
 done
-finish
+finish upgrade

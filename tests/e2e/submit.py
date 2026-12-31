@@ -4,8 +4,12 @@
     python3 -I tests/e2e/submit.py <page address> --targets <count> <views> <folder>    requests for stress.sh, bodies in the
         folder: <count> visitors sign up, each with an own email and IP address (Bridged Forms limits one IP), and before
         each of them the page is opened <views> times
+
+KEPT_FORM=<file>: sends the form as the page showed it in the first call with that file, which is old enough to be sent
+at once; the page must still show a form now.
 """
 import html
+import os
 import re
 import sys
 import time
@@ -19,12 +23,19 @@ if urllib.parse.urlsplit(page).hostname != 'localhost':
 found = re.search(r'<form[^>]*action="([^"]*bfforms[^"]*)".*?</form>', urllib.request.urlopen(page, timeout=30).read().decode(), re.S)
 if not found:
     sys.exit('submit: no form on the page')
+form, kept = found.group(0), os.environ.get('KEPT_FORM')
+if old := kept and os.path.exists(kept):
+    with open(kept, encoding='utf8') as file:
+        form = file.read()
+elif kept:
+    with open(kept, 'w', encoding='utf8') as file:
+        file.write(form)
 action = urllib.parse.urljoin(page, html.unescape(found.group(1)))
 
 
 def body(address, newsletter=True):
     values, boxes = [], []
-    for tag in re.findall(r'<(?:input|textarea)[^>]*>', found.group(0)):
+    for tag in re.findall(r'<(?:input|textarea)[^>]*>', form):
         name, value = re.search(r'\bname="([^"]*)"', tag), re.search(r'\bvalue="([^"]*)"', tag)
         if name:
             name, value = html.unescape(name.group(1)), html.unescape(value.group(1)) if value else ''
@@ -36,7 +47,8 @@ def body(address, newsletter=True):
 
 
 headers = {'Accept': 'application/json', 'Referer': page, 'Content-Type': 'application/x-www-form-urlencoded'}
-time.sleep(4)  # Bridged Forms refuses a form sent within seconds of being rendered
+if not old:
+    time.sleep(4)  # Bridged Forms refuses a form sent within seconds of being rendered
 if email == '--targets':
     for i in range(int(sys.argv[3])):
         visitor = f'X-Forwarded-For: 198.{18 + i // 65536}.{i // 256 % 256}.{i % 256}'

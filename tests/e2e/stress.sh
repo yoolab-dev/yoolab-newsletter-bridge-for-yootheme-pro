@@ -127,4 +127,4 @@ for _ in 1 2 3 4; do
 done
 echo "largest process after each 200 sign-ups: ${sizes[*]} KB"
 check "long run: no memory leak" [ $((sizes[3] - sizes[0])) -le 1024 ]
-finish
+finish "$site load"

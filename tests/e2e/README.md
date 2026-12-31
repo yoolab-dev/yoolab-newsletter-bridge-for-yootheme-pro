@@ -5,9 +5,11 @@ Convert Forms and AcyMailing 11 (`lab/compose.sh` says where it looks). Everythi
 
 ```bash
 tests/e2e/lab/setup.sh        # WordPress :8830, Joomla 6 :8831, Joomla 5.4 :8832, with the published Bridged Forms
-tests/e2e/run.sh              # builds the zips; HTTP suite, browser, faults, on all three sites
+tests/e2e/run.sh              # builds the zips; HTTP suite, browser, faults, on all three sites at the same time
 tests/e2e/upgrade.sh          # published release -> this one -> a later one, through each CMS's own updater
 ```
+
+With `BROWSER=firefox` or `webkit` it runs `page.e2e.js` only: the rest needs no browser, so Chrome's run covers it.
 
 | File | What it proves |
 |---|---|

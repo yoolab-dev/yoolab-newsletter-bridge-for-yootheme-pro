@@ -8,8 +8,8 @@ and on, and gives the container a sendmail that writes to a file.
 import concurrent.futures
 import html
 import json
-import os
 import re
+import secrets
 import subprocess
 import sys
 import time
@@ -17,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-CLI = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lab/compose.sh'), 'run', '--rm', '-T', 'wp-cli', 'wp', '--user=admin']
+CLI = ['docker', 'exec', '-i', 'newsletterbridge-lab-wp-cli-1', 'wp', '--user=admin']
 WEB = 'newsletterbridge-lab-wordpress-1'
 RUN = str(int(time.time()))
 failed = 0
@@ -41,8 +41,26 @@ def person(email):
               "echo json_encode(['user' => $u, 'lists' => $u ? $wpdb->get_results('SELECT list_id, status FROM wp_acym_user_has_list WHERE user_id=' . (int) $u['id'] . ' ORDER BY list_id', ARRAY_A) : []]);")
 
 
-def sh(cmd, **kw):
-    return subprocess.run(['docker', 'exec', '-i', WEB, 'sh', '-c', cmd], capture_output=True, text=True, check=True, **kw).stdout
+def sh(cmd, *args, **kw):
+    return subprocess.run(['docker', 'exec', '-i', WEB, 'sh', '-c', cmd, *args], capture_output=True, text=True, check=True, **kw).stdout
+
+
+def log_mark():
+    """Writes a line of its own into the site's log."""
+    line = f'e2e-{int(time.time())}-{secrets.token_hex(8)}'
+    sh('echo "$0" >/proc/1/fd/2', line)
+    return line
+
+
+def log(start):
+    """What was logged since that line. Docker collects the output with a delay: a second line, written now, shows that nothing is missing."""
+    end = log_mark()
+    for _ in range(200):
+        text = subprocess.run(['docker', 'logs', '--since', start.split('-')[1], WEB], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=True).stdout
+        if start in text and end in text:
+            return text.split(start, 1)[1].split(end, 1)[0]
+        time.sleep(0.05)
+    sys.exit('the log does not show the lines written into it')
 
 
 def mail_server(works):
@@ -54,7 +72,7 @@ def mails(to):
     return re.findall(r'^To: .*' + re.escape(to), sh('cat /tmp/php-mail.txt 2>/dev/null || true'), re.M)
 
 
-STARTED = str(int(time.time()))
+STARTED = log_mark()
 sh('echo "sendmail_path=/usr/local/bin/mail-sink" > /usr/local/etc/php/conf.d/zz-mail-sink.ini; touch /tmp/php-mail.txt; chmod 666 /tmp/php-mail.txt; apachectl graceful 2>/dev/null')
 mail_server(True)
 # AcyMailing's first-run screen asks for the sender; without one it sends nothing.
@@ -224,11 +242,11 @@ check('with AcyMailing switched off the form still works', status == 200 and jso
 subprocess.run(CLI + ['plugin', 'activate', 'acymailing'], capture_output=True, check=True)
 check('and nobody is subscribed', person(f'off{RUN}@nl-e2e.test')['user'] is None)
 
-log = subprocess.run(['docker', 'logs', '--since', STARTED, WEB], capture_output=True, text=True, check=False)
-lines = [x for x in (log.stdout + log.stderr).splitlines() if '"newsletterbridge"' in x.replace(chr(92), '')]
+logged = log(STARTED).splitlines()
+lines = [x for x in logged if '"newsletterbridge"' in x.replace(chr(92), '')]
 check('the log has outcomes and no address', all(any(o in x for x in lines) for o in ('created', 'refused', 'confirmation_failed', 'list_missing', 'unavailable')) and not any('nl-e2e' in x for x in lines), lines[-3:])
-check('no other log line has an address either', not any('nl-e2e' in x for x in (log.stdout + log.stderr).splitlines()), [x for x in (log.stdout + log.stderr).splitlines() if 'nl-e2e' in x][:3])
-bad = [x for x in (log.stdout + log.stderr).splitlines() if re.search(r'PHP (Warning|Fatal|Deprecated|Notice)|listener_error', x)]
+check('no other log line has an address either', not any('nl-e2e' in x for x in logged), [x for x in logged if 'nl-e2e' in x][:3])
+bad = [x for x in logged if re.search(r'PHP (Warning|Fatal|Deprecated|Notice)|listener_error', x)]
 check('no PHP warning or failed listener', not bad, bad[-3:])
 for v in visits:
     print('page', v[1])

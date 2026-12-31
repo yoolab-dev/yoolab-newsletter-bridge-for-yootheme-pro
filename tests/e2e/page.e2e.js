@@ -43,8 +43,7 @@ async main => {
     await context.close();
   }
 
-  await visit('plain', false);
-  await visit('ticked', true);
-  await visit('noscript', true, false);
+  // At the same time: three visitors with an address each, and each of them waits as long as a person needs.
+  await Promise.all([visit('plain', false), visit('ticked', true), visit('noscript', true, false)]);
   return JSON.stringify(results);
 }
