@@ -7,13 +7,14 @@
 #   2. Only new sign-ups. Each one adds a subscriber and sends a confirmation email before the visitor gets the answer,
 #      so it takes longer than the form alone, by design; most of that is AcyMailing preparing the email. The time and
 #      memory lines of the script are shown but not counted, all its other limits are. Counted instead:
-#      - against the published release FROM (0.2.0) in ten alternating rounds, a sign-up may take at most 10 ms longer
+#      - against the published release FROM (0.3.0) in ten alternating rounds, a sign-up may take at most 10 ms longer
 #        (median). The same build differs by more than that from round to round, so fewer rounds decide nothing;
 #      - a long run looks for a leak: after 600 more sign-ups the largest process may not have grown by more than 1 MB
 #        (it fills up once, a leak goes on). The script counts new processes of the web server as growth.
 #
 # Usage: STRESS=<path of the load test script> VERSION=<x.y.z> tests/e2e/stress.sh <wordpress|joomla|joomla54> [more options for it]
 # The script gets --container, --off, --on and --targets; it runs vegeta and compares errors, times and memory.
+# Where the plugin is not installed, or is the made-up version the upgrade test leaves, it says so and stops (status 2).
 set -euo pipefail
 self="$(readlink -f "${BASH_SOURCE[0]}")"
 # shellcheck source=tests/e2e/lib.sh
@@ -30,7 +31,7 @@ if [[ "${1:-}" == switch ]]; then # <site> <0|1>: also forgets the subscribers a
     sql "$site" "DELETE FROM #__acym_user_has_list WHERE user_id IN ($ids); DELETE FROM #__acym_history WHERE user_id IN ($ids);
         DELETE FROM #__acym_user WHERE email LIKE '%@nl-stress.test'"
     forget "$site"
-    if [[ "$site" == wordpress ]]; then
+    if [[ "$site" == wordpress* ]]; then
         wp plugin "$([[ $3 == 1 ]] && echo activate || echo deactivate)" "$slug" >/dev/null
     else
         sql "$site" "UPDATE #__extensions SET enabled = $3 WHERE element = 'newsletterbridge' AND folder = 'system'"
@@ -42,9 +43,24 @@ fi
 
 site="${1:?wordpress, joomla or joomla54}"
 shift
+[[ -n "${base[$site]:-}" ]] || { echo "stress: unknown site '$site' (${all_sites// /, })" >&2; exit 2; }
+running() { # the version the site runs, nothing when the plugin is not installed
+    if [[ "$site" == wordpress* ]]; then
+        wp plugin get "$slug" --field=version || true
+    else
+        sql "$site" "SELECT JSON_UNQUOTE(JSON_EXTRACT(manifest_cache, '\$.version')) FROM #__extensions WHERE element = 'newsletterbridge' AND folder = 'system'"
+    fi
+}
+# A new lab has no plugin yet, and the upgrade test ends on a made-up version: say so, instead of stopping without a
+# word or measuring something else.
+runs="$(running)"
+[[ -n "$runs" ]] || { echo "stress: the plugin is not installed on $site, run tests/e2e/run.sh $site first" >&2; exit 2; }
+[[ "$runs" != 9.9.9 ]] || { echo "stress: $site runs $runs, the made-up version the upgrade test leaves, run tests/e2e/run.sh $site first" >&2; exit 2; }
 [[ -x "${STRESS:-}" ]] || { echo "stress: set STRESS to the load test script" >&2; exit 2; }
-if [[ "$site" == wordpress ]]; then # the newest page with the Contact Form 7 form, which keeps no entries of its own
-    page="${base[$site]}/$(sql wordpress "SELECT post_name FROM #__posts WHERE post_type = 'page' AND post_status = 'publish' AND post_title LIKE 'NL page cf7 %' ORDER BY ID DESC LIMIT 1")/"
+if [[ "$site" == wordpress* ]]; then # the newest page with the Contact Form 7 form, which keeps no entries of its own
+    name="$(sql "$site" "SELECT post_name FROM #__posts WHERE post_type = 'page' AND post_status = 'publish' AND post_title LIKE 'NL page cf7 %' ORDER BY ID DESC LIMIT 1")"
+    [[ -n "$name" ]] || { echo "stress: $site has no page with a form yet, run tests/e2e/run.sh $site first" >&2; exit 2; }
+    page="${base[$site]}/$name/"
 else
     page="${base[$site]}/index.php"
 fi
@@ -54,7 +70,7 @@ trap 'rm -rf "${work:?}"; "$self" switch "$site" 1' EXIT
 attack() { # <page views per sign-up> <sign-ups> <options for the script...>
     mkdir "$work/$1"
     send "$page" --targets "$2" "$1" "$work/$1" >"$work/$1.targets"
-    "$STRESS" --container "newsletterbridge-lab-$site-1" --off "'$self' switch $site 0" --on "'$self' switch $site 1" \
+    "$STRESS" --container "$lab-$site-1" --off "'$self' switch $site 0" --on "'$self' switch $site 1" \
         --targets "$work/$1.targets" "${@:3}" 2>&1 | tee "$work/$1.log" || true
     grep -q '^PASS failed requests in the burst' "$work/$1.log" || failed=1 # the script's last check: it got to the end
     subscribed="$(sql "$site" "SELECT COUNT(*) FROM #__acym_user WHERE email LIKE '%@nl-stress.test'")"
@@ -90,9 +106,9 @@ echo "a sign-up costs $((on - off)) ms more than the form alone (p95)"
 
 echo "== against the published release"
 current="$(zip_of "$site" "$root/dist" "${VERSION:-0.0.0-dev}")"
-gh release download "v${FROM:-0.2.0}" --repo "yoolab-dev/$slug" --dir "$work/from" >/dev/null
+gh release download "v${FROM:-0.3.0}" --repo "yoolab-dev/$slug" --dir "$work/from" >/dev/null
 (cd "$work/from" && sha256sum --quiet -c SHA256SUMS)
-published="$(zip_of "$site" "$work/from" "${FROM:-0.2.0}")"
+published="$(zip_of "$site" "$work/from" "${FROM:-0.3.0}")"
 signup() { # <zip>: median time of a sign-up with this version, in ms
     install_zip "$site" "$1"
     enable "$site"
