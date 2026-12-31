@@ -27,3 +27,12 @@ it('returns the fallback and logs one line', function (Closure $fault, string $c
     'a type error' => [fn() => (fn(int $n): int => $n)('x'), TypeError::class],
     'a message that is not UTF-8, longer than the limit' => [fn() => throw new LogicException(str_repeat("\xff\n", 400)), LogicException::class],
 ]);
+
+it('writes the plugin\'s name, then JSON: the place, and the first 300 bytes of the message, kept readable', function () {
+    $fault = new RuntimeException(str_repeat('a', 296) . "/\xffbcd"); // 301 bytes, one of them not UTF-8
+    expect(Guard::run('page', fn() => throw $fault, 'old'))->toBe('old');
+
+    $line = (string) preg_replace('/^\[[^\]]*\] /', '', (string) file_get_contents($this->log)); // without PHP's date
+    expect($line)->toBe('newsletterbridge {"event":"failed","level":"error","where":"page","error":"RuntimeException","message":"'
+        . str_repeat('a', 296) . '/\ufffdbc","at":"GuardTest.php:' . $fault->getLine() . "\"}\n");
+});

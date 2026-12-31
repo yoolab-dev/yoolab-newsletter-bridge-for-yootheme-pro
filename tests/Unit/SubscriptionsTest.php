@@ -71,8 +71,19 @@ it('ignores settings left on a field that changed type, and other lists', functi
         ['consent', '2', ['newsletter_list' => 'other:3']],
         ['consent', '3', ['newsletter_list' => 'acymailing:']],
         ['consent', '4', ['newsletter_list' => ['x']]],
+        ['consent', '5', ['newsletter_list' => 'acymailing']],
     ));
     expect($this->store->data)->toBe([]);
+});
+
+it('takes the name from the first text or name field chosen for it, and from no other kind', function () {
+    $list = ['consent', '9', ['newsletter_list' => 'acymailing:3']];
+    $chosen = ['newsletter_name' => true];
+    $this->subscriptions->synced(nbForm(['textarea', '1', $chosen], ['text', '2'], ['text', '3', $chosen], ['name', '4', $chosen], ['email', '5'], $list));
+    expect($this->store->data['gf:17']['name'])->toBe(['3']);
+
+    $this->subscriptions->synced(nbForm(['email', '5', $chosen], ['name', ['4.3', '4.6'], $chosen], ['text', '3', $chosen], $list));
+    expect($this->store->data['gf:17']['name'])->toBe(['4.3', '4.6']);
 });
 
 it('asks once per list, for every list that was ticked', function () {
@@ -91,6 +102,28 @@ it('takes the first email field only: the next one may be somebody else\'s', fun
     $this->subscriptions->submitted(new FakeSubmission($fields, ['1' => 'ada@x.test', '2' => 'friend@x.test'], ['4']));
     expect($this->provider->calls)->toBe([['ada@x.test', '', '3']]);
 });
+
+it('subscribes nobody when the address is not one text, is not sent, or the form has no email field', function () {
+    $this->subscriptions->synced($this->form);
+    $this->subscriptions->submitted(($this->submit)(['4'], ['2' => ['ada@x.test']]));
+    $this->subscriptions->submitted(new FakeSubmission(nbFields(['2' => 'email', '4' => 'consent']), [], ['4']));
+    $this->subscriptions->submitted(new FakeSubmission(nbFields(['1.3' => 'text', '4' => 'consent']), ['1.3' => 'ada@x.test'], ['4']));
+
+    expect($this->provider->calls)->toBe([])->and($this->log)->toBe([]);
+});
+
+it('builds the name from the parts that are text and were sent', function (array $values, string $name) {
+    $this->subscriptions->synced($this->form);
+    $fields = nbFields(['1.3' => 'text', '1.6' => 'text', '2' => 'email', '4' => 'consent']);
+    $this->subscriptions->submitted(new FakeSubmission($fields, $values + ['2' => 'ada@x.test'], ['4']));
+
+    expect($this->provider->calls)->toBe([['ada@x.test', $name, '3']]);
+})->with([
+    'a part that is a list' => [['1.3' => ['Ada', 'x'], '1.6' => 'Lovelace'], 'Lovelace'],
+    'a part that was not sent' => [['1.3' => 'Ada'], 'Ada'],
+    'an empty part' => [['1.3' => '', '1.6' => 'Lovelace'], 'Lovelace'],
+    'spaces around it' => [['1.3' => ' Ada', '1.6' => 'Lovelace '], 'Ada Lovelace'],
+]);
 
 it('leaves out a name that could carry a message', function (string $name) {
     $this->subscriptions->synced($this->form);
@@ -112,6 +145,17 @@ it('cuts a name that is too long', function () {
     $this->subscriptions->submitted(($this->submit)(['4'], ['1.3' => str_repeat('é', 300), '1.6' => '']));
     expect($this->provider->calls[0][1])->toBe(str_repeat('é', 80));
 });
+
+it('cuts at 80 characters, counted without the spaces around the name, and leaves none at the cut', function (string $typed, string $name) {
+    $this->subscriptions->synced($this->form);
+    $this->subscriptions->submitted(($this->submit)(['4'], ['1.3' => $typed, '1.6' => '']));
+    expect($this->provider->calls[0][1])->toBe($name);
+})->with([
+    '80 stay' => [str_repeat('é', 80), str_repeat('é', 80)],
+    '81 lose one' => [str_repeat('é', 81), str_repeat('é', 80)],
+    'spaces before it do not count' => ['  ' . str_repeat('é', 80), str_repeat('é', 80)],
+    'a space at the cut goes' => [str_repeat('é', 79) . ' Lovelace', str_repeat('é', 79)],
+]);
 
 it('works without a name', function () {
     $this->subscriptions->synced(nbForm(['email', '2'], ['consent', '4', ['newsletter_list' => 'acymailing:3']]));
@@ -146,3 +190,13 @@ it('survives a stored value it did not write', function (mixed $stored) {
     $this->subscriptions->submitted(($this->submit)(['4']));
     expect($this->provider->calls)->toBe([]);
 })->with([[null], ['x'], [['lists' => 'x']], [['lists' => ['4' => 3]]], [['lists' => ['4' => 'junk']]]]);
+
+it('keeps the good parts of a stored name it did not write', function (mixed $name, string $used) {
+    $this->store->data['gf:17'] = ['lists' => ['4' => 'acymailing:3'], 'name' => $name];
+    $this->subscriptions->submitted(($this->submit)(['4']));
+    expect($this->provider->calls)->toBe([['ada@x.test', $used, '3']]);
+})->with([
+    'other things between the ids' => [['1.3', 7, ['x'], null, '1.6'], 'Ada Lovelace'],
+    'one id instead of a list' => ['1.3', 'Ada'],
+    'nothing' => [null, ''],
+]);

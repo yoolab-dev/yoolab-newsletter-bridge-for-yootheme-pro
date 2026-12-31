@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use NewsletterBridge\EditorTranslations;
 use NewsletterBridge\FormFieldSettings;
 use NewsletterBridge\I18n;
 use NewsletterBridge\Requirements;
@@ -17,7 +18,16 @@ function nbType(FakeProvider $provider, string $name = 'bfforms_input'): array
 it('adds the two settings to the Form field element only', function () {
     $type = nbType(new FakeProvider());
     expect($type['fieldset']['default']['fields'][0]['fields'])->toBe(['label', 'newsletter_list', 'newsletter_name'])
-        ->and($type['fields']['newsletter_list']['options'])->toBe(['None' => '', 'News (#3)' => 'acymailing:3', 'News (#4)' => 'acymailing:4'])
+        ->and($type['fields'])->toBe([
+            'newsletter_list' => [
+                'label' => 'Newsletter',
+                'description' => 'Visitors who tick this box are subscribed to this AcyMailing list. Say so in the label.',
+                'type' => 'select',
+                'options' => ['None' => '', 'News (#3)' => 'acymailing:3', 'News (#4)' => 'acymailing:4'],
+                'show' => "field_kind == 'consent'", // the only kind of field whose list is kept when the form is saved
+            ],
+            'newsletter_name' => ['type' => 'checkbox', 'text' => 'Use as the newsletter subscriber\'s name', 'show' => "field_kind == 'text' || field_kind == 'name'"],
+        ])
         ->and(nbType(new FakeProvider(), 'headline')['fields'])->toBe([]);
 });
 
@@ -69,6 +79,14 @@ it('keeps the settings in the editor when AcyMailing breaks, and tells the admin
     expect(nbType($provider)['fields'])->toHaveKeys(['newsletter_list', 'newsletter_name'])
         ->and(Requirements::problem('0.7.1', $provider, 'pt_BR'))->toContain('não responde como esperado');
 });
+
+it('hands the editor the texts of the admin\'s language, when it has them', function (string $locale, bool $has) {
+    $translator = new YOOtheme\Translator();
+    $translator->locale = $locale;
+    (new EditorTranslations($translator))->handle();
+
+    expect($translator->resources)->toBe($has ? [dirname(__DIR__, 2) . "/modules/newsletterbridge/languages/{$locale}.json"] : []);
+})->with([['pt_BR', true], ['de_DE', true], ['en_GB', false], ['../languages/pt_BR', false]]);
 
 it('falls back to English, and takes plain locale codes only', function () {
     expect(I18n::t('Newsletter', 'xx_XX'))->toBe('Newsletter')

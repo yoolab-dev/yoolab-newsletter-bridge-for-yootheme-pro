@@ -104,7 +104,23 @@ namespace AcyMailing\Classes {
 }
 
 namespace YOOtheme {
-    class Translator {}
+    /** The editor's translator: the admin's language, and the files it was handed. */
+    class Translator
+    {
+        public string $locale = 'en_GB';
+        /** @var list<string> */
+        public array $resources = [];
+
+        public function getLocale(): string
+        {
+            return $this->locale;
+        }
+
+        public function addResource(string $file): void
+        {
+            $this->resources[] = $file;
+        }
+    }
 
     /** The container: what a test put there, or a fault, as when a file is missing. */
     function app(string $id): object
