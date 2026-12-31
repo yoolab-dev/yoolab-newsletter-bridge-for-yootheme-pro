@@ -40,7 +40,9 @@ async main => {
       check(`${who}: the form is sent`, answer.status() === 200 && JSON.parse(text).status === 'sent', text.slice(0, 300));
       await page.waitForTimeout(500);
     } else {
-      await page.waitForLoadState('load');
+      // The answer sends the browser back to the page, with the outcome in the address. Waiting for "load" is not enough:
+      // the page that is still shown loaded long ago, and WebKit had not always left it yet (five sites at the same time).
+      await page.waitForURL(address => /bf_status=/.test(address.toString()), { timeout: 20000 }).catch(() => {});
       check(`${who}: the form is sent`, answer.status() === 303 && /bf_status=sent/.test(page.url()), [answer.status(), page.url()]);
     }
     // Without JavaScript, Bridged Forms 0.7.2 shows no message for a form designed in the builder: not ours to check.
