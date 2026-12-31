@@ -4,6 +4,35 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+**This version needs WordPress 7.2 or newer** (look under *Dashboard → Updates*). On an older WordPress your site stays on
+0.3.0, which keeps working but gets no more updates, security fixes included, until WordPress is updated. For Joomla
+nothing changes: 5.4.12 or newer on Joomla 5, 6.2.2 or newer on Joomla 6.
+
+### Changed
+
+- **WordPress 7.2 or newer is required** (it was 6.7): the latest version today. WordPress does not install this
+  version on an older one, and says which version the site runs and which one is needed. A site below 7.2 keeps the
+  version it has, which keeps working but gets no more updates, security fixes included, until WordPress is updated.
+- **Joomla: the list of updates offers a release only where it can be installed**: on 5.4, and on 6.2 or later (it also
+  offered it on 6.0 and 6.1, where the installer then refused it). The minimum stays the latest patch of every line that
+  Joomla still maintains, today 5.4.12 on Joomla 5 and 6.2.2 on Joomla 6. A site below the minimum of its line keeps
+  the version it has and gets no more updates, security fixes included, until it updates Joomla; the installer says
+  which version the site runs and which one it needs.
+- Tested with Yoolab Bridged Forms 0.10.1, the first that runs on both Joomla lines again. The oldest one accepted is
+  still 0.7.1.
+- The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
+  deprecated; it was checked against signatures written by hand. Where Joomla promises less than those signatures did,
+  the code now checks what it gets. Nothing changes on your site.
+- Development: the unit tests are now tested themselves. `composer mutate` puts some 530 small faults into the core and
+  the update notice, one at a time, and fails when the tests notice fewer than 94 % of them. Nothing changes on your site.
+- Development: a deprecation or a notice now fails the unit tests on every PHP. The test lab has two more sites on the
+  newest PHP (8.6 for WordPress, 8.5 for Joomla), where PHP must report nothing about the plugin, and its images get
+  their updates like every other dependency. Nothing changes on your site.
+- Development: `bin/build.sh` says when the tree has uncommitted files: the packages then carry the time of the build,
+  and their checksums do not repeat.
+
 ## [0.3.0] - 2026-12-30
 
 ### Changed
