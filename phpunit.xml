@@ -21,6 +21,7 @@
     <source>
         <include>
             <directory>modules/newsletterbridge/src</directory>
+            <file>modules/newsletterbridge-wordpress/src/Updates.php</file>
         </include>
     </source>
 </phpunit>

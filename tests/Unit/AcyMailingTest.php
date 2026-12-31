@@ -57,7 +57,8 @@ it('does not let repeated forms flood an inbox, and keeps the first name', funct
 
     $this->throttle->seen = [];
     $this->acy->subscribe('ada@x.test', 'Mallory', '1');
-    expect(Acy::$mails)->toHaveCount(2);
+    expect(Acy::$mails)->toHaveCount(2)
+        ->and($this->throttle->kept)->toBe(['confirmation:ada@x.test' => 900]); // one email in 15 minutes, as the README says
 });
 
 it('counts one address, however it is written', function () {

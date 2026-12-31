@@ -197,6 +197,7 @@ it('keeps the good parts of a stored name it did not write', function (mixed $na
     expect($this->provider->calls)->toBe([['ada@x.test', $used, '3']]);
 })->with([
     'other things between the ids' => [['1.3', 7, ['x'], null, '1.6'], 'Ada Lovelace'],
+    'a part nobody sent, in the middle' => [['1.3', '1.4', '1.6'], 'Ada Lovelace'],
     'one id instead of a list' => ['1.3', 'Ada'],
     'nothing' => [null, ''],
 ]);

@@ -172,9 +172,12 @@ namespace NewsletterBridge\Tests\Support {
     {
         /** @var list<string> */
         public array $seen = [];
+        /** @var array<string, int> how long each key was to be kept, in seconds */
+        public array $kept = [];
 
         public function allow(string $key, int $seconds): bool
         {
+            $this->kept[$key] = $seconds;
             if (in_array($key, $this->seen, true)) {
                 return false;
             }

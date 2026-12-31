@@ -3,8 +3,8 @@
 Let the visitors of a form built with [Yoolab Bridged Forms](https://github.com/yoolab-dev/yoolab-bridged-forms-for-yootheme-pro)
 join your newsletter: they tick a box, and they are on the list.
 
-- **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). Tested with AcyMailing 11.3.1 (free) on WordPress 7.2 and 6.7.12, Joomla 6.2.2 and Joomla 5.4.12.
-- **Needs:** YOOtheme Pro 5.0 (5.0.60 or newer), Yoolab Bridged Forms 0.7.1 or newer (tested with 0.8.0 and 0.9.0; 0.7.0 could subscribe an address without Gravity Forms' own checks), AcyMailing (the free edition is enough), PHP 8.4 or newer, and WordPress 7.2 or newer or Joomla 5.4.12 / 6.2.2 or newer.
+- **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). Tested with AcyMailing 11.3.1 (free) on WordPress 7.2, Joomla 6.2.2 and Joomla 5.4.12.
+- **Needs:** YOOtheme Pro 5.0 (5.0.60 or newer), Yoolab Bridged Forms 0.7.1 or newer (tested with 0.10.1; 0.7.0 could subscribe an address without Gravity Forms' own checks), AcyMailing (the free edition is enough), PHP 8.4 or newer, and WordPress 7.2 or newer or Joomla 5.4.12 / 6.2.2 or newer.
 - **Form plugins:** the ones Bridged Forms writes to: Gravity Forms, Contact Form 7, WPForms (WordPress); Convert Forms (Joomla).
 - **Licence:** MIT. YOOtheme Pro, AcyMailing and the form plugins are not included; see `NOTICE`.
 
@@ -69,7 +69,8 @@ visitor sees the usual message. The reason is written to the PHP error log, one 
 modules/newsletterbridge/            core: the two settings, consent, AcyMailing. No WordPress calls
 modules/newsletterbridge-{wordpress,joomla}/  storage, resend limit and notices
 build/{wordpress,joomla}/            plugin entry files (from the YOOtheme Starter Plugin, MIT; see NOTICE)
-stubs/                               signatures for PHPStan only
+stubs/                               signatures for PHPStan of what no package has: YOOtheme Pro, AcyMailing, Bridged Forms
+tests/Unit/ · tests/mutation/ · tests/e2e/   unit tests · are they any good? · five real sites
 ```
 
 ## Develop
@@ -78,11 +79,38 @@ Requires PHP ≥ 8.4 and Composer.
 
 ```bash
 composer install
-composer check                       # pint --test, phpstan (level 10), pest
-bin/build.sh all 0.0.0-dev           # dist/: zips, update files, SBOM, SHA256SUMS
+composer check                # Pint, PHPStan level 10, Pest; a deprecation or a notice fails the unit tests, on every PHP
+composer mutate               # do the unit tests notice a wrong core? About 15 seconds, see below
+bin/build.sh all 0.0.0-dev    # dist/: zips, update files, SBOM, SHA256SUMS
+tests/e2e/lab/setup.sh        # five sites with YOOtheme Pro (needs its zips): WordPress, Joomla 6 and 5.4, two more on the newest PHP
+tests/e2e/run.sh              # forms sent over HTTP and in a browser, then injected faults; PHP must report nothing about the plugin
+tests/e2e/upgrade.sh          # published release → refused below the minimum → this one → a later one, through each CMS's updater
 ```
 
-End-to-end test: [`tests/e2e/README.md`](tests/e2e/README.md).
+All commands are pinned to CPU cores 0-7 (`taskset`). End-to-end tests: [`tests/e2e/README.md`](tests/e2e/README.md).
+
+PHPStan checks the code against the CMSs' own code, and a call to a function they have deprecated fails the check
+(`phpstan/phpstan-deprecation-rules`). Signatures written by hand exist only for what no package has: YOOtheme Pro and
+AcyMailing, which are not ours to ship, Bridged Forms' two payloads, and constants that each site sets itself (`stubs/`).
+
+- **WordPress:** `php-stubs/wordpress-stubs`, generated from WordPress's code. Its version is the WordPress version.
+- **Joomla:** `composer analyse` first runs `bin/joomla-source.sh`, which downloads the official packages once (58 MB, refused
+  unless their SHA-256 is the one pinned in the script) and keeps their `libraries/` in `vendor/joomla-cms/` (70 MB).
+  The Joomla code is checked twice: against the newest line (`phpstan.neon`) and against the oldest one supported
+  (`phpstan.joomla5.neon`), so an API that only one of them has is found.
+- **At a release:** `composer require --dev php-stubs/wordpress-stubs:<the WordPress version>`, and the version and checksum of
+  each Joomla line at the top of `bin/joomla-source.sh`, which says where Joomla publishes them. That script, the mutation
+  runner and the tests of the update notice are the same files in every Yoolab plugin, generated from one source.
+
+**Mutation testing.** `composer mutate` changes the core and the update notice one detail at a time (`>` becomes `>=`, a
+call is removed) and runs the unit tests against each of some 530 changes. The score is the share the tests noticed: 94 %
+today, and a run below the minimum in `tests/mutation/settings` fails. When it falls, a change came without a test that
+would notice it going wrong; the run names each change that got through. How to read it, and which ones are known to
+stay: [`tests/mutation/README.md`](tests/mutation/README.md). It runs before every push of plugin code, and CI runs
+it in its own job.
+
+`bin/build.sh` builds the same bytes from the same commit. With uncommitted or untracked files in the tree it takes the
+time of the build for the files and says so in one line; set `SOURCE_DATE_EPOCH` to choose the time yourself.
 
 ## Not affiliated
 
