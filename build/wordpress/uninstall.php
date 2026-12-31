@@ -14,10 +14,11 @@ $newsletterbridgeUninstallSite = static function (): void {
         return;
     }
     foreach (['_transient_newsletterbridge_', '_transient_timeout_newsletterbridge_'] as $prefix) {
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like($prefix) . '%',
-        ));
+        // The table name goes in as %i: prepare() takes a fixed text. It declares "no query" too; nothing is run then.
+        $query = $wpdb->prepare('DELETE FROM %i WHERE option_name LIKE %s', $wpdb->options, $wpdb->esc_like($prefix) . '%');
+        if (is_string($query)) {
+            $wpdb->query($query);
+        }
     }
 };
 

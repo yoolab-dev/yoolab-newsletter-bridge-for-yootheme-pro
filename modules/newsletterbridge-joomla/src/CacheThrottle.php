@@ -15,7 +15,10 @@ final class CacheThrottle implements Throttle
 {
     public function allow(string $key, int $seconds): bool
     {
-        $cache = Factory::getContainer()->get(CacheControllerFactoryInterface::class)->createCacheController('output', [
+        // Joomla's container promises nothing about what it returns: checked here.
+        $factory = Factory::getContainer()->get(CacheControllerFactoryInterface::class);
+        $factory instanceof CacheControllerFactoryInterface || throw new \UnexpectedValueException('Joomla has no cache controller factory');
+        $cache = $factory->createCacheController('output', [
             'defaultgroup' => 'newsletterbridge',
             'caching' => true,
             'lifetime' => (int) ceil($seconds / 60), // minutes
