@@ -1,7 +1,10 @@
 // A visitor signs up in a browser. run.sh fills SITE, URL, WANTED and RUN, and looks into AcyMailing afterwards.
+// Answers {results, dropped}. dropped: the lab's requests that Chrome gave up because a network address appeared or
+// disappeared on the machine (any Docker container that starts or stops). With one of them the visit is void, whatever
+// the checks say, and run.sh repeats it.
 async main => {
   const site = 'SITE', url = 'URL';
-  const results = [];
+  const results = [], dropped = [];
   const check = (name, pass, detail = '') => results.push({ name: `${site} ${name}`, pass: !!pass, detail: pass ? '' : JSON.stringify(detail) });
   const browser = main.context().browser();
   // A runner that quietly falls back to Chrome would record a test that never ran.
@@ -11,6 +14,9 @@ async main => {
 
   async function visit(who, newsletter, javaScriptEnabled = true) {
     const context = await browser.newContext({ javaScriptEnabled, viewport: { width: newsletter ? 1280 : 390, height: 800 } });
+    context.on('requestfailed', request => {
+      if (request.failure()?.errorText === 'net::ERR_NETWORK_CHANGED' && request.url().startsWith('http://localhost:')) dropped.push(request.url());
+    });
     const page = await context.newPage();
     const errors = [];
     // WebKit reports this notice on the Joomla pages with this plugin switched off too (compared 2026-12-29), and the
@@ -44,6 +50,9 @@ async main => {
   }
 
   // At the same time: three visitors with an address each, and each of them waits as long as a person needs.
-  await Promise.all([visit('plain', false), visit('ticked', true), visit('noscript', true, false)]);
-  return JSON.stringify(results);
+  const visits = await Promise.allSettled([visit('plain', false), visit('ticked', true), visit('noscript', true, false)]);
+  // A visitor who lost a request may have stopped halfway: that is the void run, not a failure of its own.
+  const stopped = visits.find(v => v.status === 'rejected');
+  if (stopped && !dropped.length) throw stopped.reason;
+  return JSON.stringify({ results, dropped });
 }

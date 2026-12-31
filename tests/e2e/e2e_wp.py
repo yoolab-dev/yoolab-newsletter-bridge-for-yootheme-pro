@@ -1,6 +1,6 @@
 """Newsletter Bridge, end to end over HTTP (WordPress). See README.md here for the lab it needs.
 
-    python3 -I tests/e2e/e2e_wp.py
+    python3 -I tests/e2e/e2e_wp.py [wordpress|wordpress-php86]
 
 Leaves its forms, pages and subscribers in the lab ("NL ..." and *@nl-e2e.test). Switches AcyMailing off
 and on, and gives the container a sendmail that writes to a file.
@@ -17,8 +17,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-CLI = ['docker', 'exec', '-i', 'newsletterbridge-lab-wp-cli-1', 'wp', '--user=admin']
-WEB = 'newsletterbridge-lab-wordpress-1'
+SITE = sys.argv[1] if sys.argv[1:] else 'wordpress'
+CLI = ['docker', 'exec', '-i', f"newsletterbridge-lab-wp-cli{SITE.removeprefix('wordpress')}-1", 'wp', '--user=admin']
+WEB = f'newsletterbridge-lab-{SITE}-1'
 RUN = str(int(time.time()))
 failed = 0
 
@@ -246,8 +247,12 @@ logged = log(STARTED).splitlines()
 lines = [x for x in logged if '"newsletterbridge"' in x.replace(chr(92), '')]
 check('the log has outcomes and no address', all(any(o in x for x in lines) for o in ('created', 'refused', 'confirmation_failed', 'list_missing', 'unavailable')) and not any('nl-e2e' in x for x in lines), lines[-3:])
 check('no other log line has an address either', not any('nl-e2e' in x for x in logged), [x for x in logged if 'nl-e2e' in x][:3])
-bad = [x for x in logged if re.search(r'PHP (Warning|Fatal|Deprecated|Notice)|listener_error', x)]
-check('no PHP warning or failed listener', not bad, bad[-3:])
+# A warning or an error of any code counts: the plugin may have called the other code wrongly. A deprecation or a notice
+# counts when it is about this plugin; those of other code (only the sites on the newest PHP report them) are printed
+# as notes by run.sh ("silent").
+bad = [x for x in logged if 'listener_error' in x or re.search(r'PHP (Warning|Fatal|Parse)', x)
+       or (re.search(r'PHP (Deprecated|Notice)', x) and re.search(r'newsletter-?bridge', x, re.I))]
+check('no PHP warning, nothing from PHP about the plugin, no failed listener', not bad, bad[-3:])
 for v in visits:
     print('page', v[1])
 print('failed:', failed)

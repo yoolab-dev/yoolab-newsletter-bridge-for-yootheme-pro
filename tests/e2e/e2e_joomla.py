@@ -1,7 +1,7 @@
 """Newsletter Bridge, end to end over HTTP (Joomla): first with AcyMailing switched off (storage, the editor's
 settings, notices, a form that keeps working), then with it on. See README.md here for the lab it needs.
 
-    python3 -I tests/e2e/e2e_joomla.py [joomla|joomla54]
+    python3 -I tests/e2e/e2e_joomla.py [joomla|joomla54|joomla-php85]
 
 Leaves its form, design, page and subscribers in the lab ("NL ..." and *@nl-e2e.test). Switches AcyMailing
 off and on, and gives the container a sendmail that writes to a file.
@@ -21,7 +21,7 @@ import urllib.parse
 import urllib.request
 
 SITE = sys.argv[1] if sys.argv[1:] else 'joomla'
-DATABASE, PORT = {'joomla': ('joomla6', 8831), 'joomla54': ('joomla54', 8832)}[SITE]
+DATABASE, PORT = {'joomla': ('joomla6', 8831), 'joomla54': ('joomla54', 8832), 'joomla-php85': ('joomla85', 8834)}[SITE]
 WEB, DB, ROOT = f'newsletterbridge-lab-{SITE}-1', 'newsletterbridge-lab-db-1', f'http://localhost:{PORT}'
 ADMIN = ROOT + '/administrator/index.php'
 SCREEN = ADMIN + '?option=com_ajax&plugin=bfforms&group=system&format=html'
@@ -265,8 +265,12 @@ lines = log(STARTED).splitlines()
 ours = [x for x in lines if '"newsletterbridge"' in x.replace('\\', '')]
 check('the log has outcomes and no address', all(any(o in x for x in ours) for o in ('unavailable', 'created', 'unchanged', 'refused', 'list_missing', 'confirmation_failed')) and not any('nl-e2e' in x for x in ours), ours[-6:])
 check('no other log line has an address either', not any('nl-e2e' in x for x in lines), [x for x in lines if 'nl-e2e' in x][:3])
-bad = [x for x in lines if re.search(r'PHP (Warning|Fatal|Deprecated|Notice)|listener_error', x)]
-check('no PHP warning or failed listener', not bad, bad[-3:])
+# A warning or an error of any code counts: the plugin may have called the other code wrongly. A deprecation or a notice
+# counts when it is about this plugin; those of other code (only the sites on the newest PHP report them) are printed
+# as notes by run.sh ("silent").
+bad = [x for x in lines if 'listener_error' in x or re.search(r'PHP (Warning|Fatal|Parse)', x)
+       or (re.search(r'PHP (Deprecated|Notice)', x) and re.search(r'newsletter-?bridge', x, re.I))]
+check('no PHP warning, nothing from PHP about the plugin, no failed listener', not bad, bad[-3:])
 print('page', ROOT + '/index.php')
 print('failed:', failed)
 sys.exit(1 if failed else 0)
