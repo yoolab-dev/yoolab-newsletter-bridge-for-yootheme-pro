@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [0.3.1] - 2026-12-31
 
 **This version needs WordPress 7.2 or newer** (look under *Dashboard → Updates*). On an older WordPress your site stays on
 0.3.0, which keeps working but gets no more updates, security fixes included, until WordPress is updated. For Joomla
