@@ -6,8 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **The last texts that were in English are in Brazilian Portuguese, Spanish and German too.** On WordPress: the
+  description, the text for the privacy policy and the notices "YOOtheme Pro is not the active theme" and "could not
+  start". On Joomla: the description, the installer's messages and the "could not start" notice.
+- **Other regions of a language use the texts the plugin has**: an administrator in European Portuguese, in the Spanish
+  of Mexico or in the German of Austria read English until now.
+
+### Fixed
+
+- A damaged translation file can no longer disturb the customizer: it is left out, and those texts are in English.
+
 ### Changed
 
+- The label "Newsletter" in the builder comes from YOOtheme's own translation ("Boletim de Notícias", "Boletín
+  informativo"). Ours replaced it in the whole customizer.
 - Tested with Yoolab Bridged Forms 0.11.0 and the free Fluent Forms 7.0.1 on WordPress: a consent box in a Fluent Forms
   form subscribes like one in the other form plugins. Nothing in this plugin had to change for it.
 

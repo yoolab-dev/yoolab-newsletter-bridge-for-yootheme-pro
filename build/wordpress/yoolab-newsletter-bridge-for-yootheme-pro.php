@@ -9,6 +9,7 @@
  * License: MIT
  * License URI: https://opensource.org/license/mit
  * Text Domain: yoolab-newsletter-bridge-for-yootheme-pro
+ * Domain Path: /languages
  * Requires at least: 7.2
  * Requires PHP: 8.4
  * Update URI: https://github.com/yoolab-dev/yoolab-newsletter-bridge-for-yootheme-pro
@@ -18,6 +19,15 @@ defined('ABSPATH') || exit();
 
 use NewsletterBridge\WordPress\Updates;
 use YOOtheme\Application;
+
+// WordPress reads the .mo file of the exact language only: German (formal), Mexican Spanish and the like get ours.
+add_filter('load_textdomain_mofile', static function ($file, $domain) {
+    if ($domain !== 'yoolab-newsletter-bridge-for-yootheme-pro' || !is_string($file) || is_file($file) || preg_match('/-(de|es|pt)_\w+\.mo$/D', $file, $language) !== 1) {
+        return $file;
+    }
+
+    return __DIR__ . '/languages/yoolab-newsletter-bridge-for-yootheme-pro-' . ['de' => 'de_DE', 'es' => 'es_ES', 'pt' => 'pt_BR'][$language[1]] . '.mo';
+}, 10, 2);
 
 // First and on its own, so a release that breaks can still be replaced from the dashboard. Not in a WordPress.org build.
 if (is_file(__DIR__ . '/modules/newsletterbridge-wordpress/src/Updates.php')) {

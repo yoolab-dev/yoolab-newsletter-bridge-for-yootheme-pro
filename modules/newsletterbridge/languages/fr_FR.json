@@ -1,5 +1,4 @@
 {
-    "Newsletter": "Newsletter",
     "Activate AcyMailing and create a list to subscribe the visitors who tick this box.": "Activez AcyMailing et créez une liste pour abonner les visiteurs qui cochent cette case.",
     "AcyMailing has no sender address yet, so it cannot send its confirmation email. Set the address in AcyMailing first.": "AcyMailing n’a pas encore d’adresse d’expéditeur et ne peut donc pas envoyer son e-mail de confirmation. Définissez d’abord l’adresse dans AcyMailing.",
     "Visitors who tick this box are subscribed to this AcyMailing list. Say so in the label.": "Les visiteurs qui cochent cette case sont abonnés à cette liste AcyMailing. Indiquez-le dans le libellé.",

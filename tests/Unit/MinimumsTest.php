@@ -42,6 +42,6 @@ it('asks for the same PHP in the four places that hold it', function () {
     expect(json_decode(nbFile('composer.json'), true)['require']['php'])->toBe('>=' . NB_PHP);
     expect(nbFile('phpstan.neon'))->toContain('phpVersion: ' . str_replace('.', '0', NB_PHP) . '00');
     expect(nbFile('build/joomla/script.php'))->toContain('PHP_VERSION_ID < ' . str_replace('.', '0', NB_PHP) . '00')
-        ->toContain("'PHP " . NB_PHP . " or newer (this site runs '");
+        ->toContain("self::requirement('PHP', '" . NB_PHP . "', PHP_VERSION)");
     expect(nbFile('README.md'))->toContain('PHP ' . NB_PHP . ' or newer');
 });
