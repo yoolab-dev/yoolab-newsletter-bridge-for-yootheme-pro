@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Tested with Yoolab Bridged Forms 0.11.0 and the free Fluent Forms 7.0.1 on WordPress: a consent box in a Fluent Forms
+  form subscribes like one in the other form plugins. Nothing in this plugin had to change for it.
+
 ## [0.3.1] - 2026-12-31
 
 **This version needs WordPress 7.2 or newer** (look under *Dashboard → Updates*). On an older WordPress your site stays on
