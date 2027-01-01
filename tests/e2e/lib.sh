@@ -56,7 +56,7 @@ installed_here() { # <site>: the plugin is installed (switched on or not)
 }
 runs() { # <site>: the versions under test, for the record of a run
     if [[ "$1" == wordpress* ]]; then
-        echo "$1: WordPress $(wp_on "$1" core version), YOOtheme Pro $(wp_on "$1" theme get yootheme --field=version), PHP $(compose exec -T "$1" php -r 'echo PHP_VERSION;'), $(wp_on "$1" plugin list --status=active --fields=name,version --format=csv | grep -E '^(yoolab-bridged-forms|acymailing|contact-form-7|gravityforms|wpforms)' | tr ',\n' '  ')"
+        echo "$1: WordPress $(wp_on "$1" core version), YOOtheme Pro $(wp_on "$1" theme get yootheme --field=version), PHP $(compose exec -T "$1" php -r 'echo PHP_VERSION;'), $(wp_on "$1" plugin list --status=active --fields=name,version --format=csv | grep -E '^(yoolab-bridged-forms|acymailing|contact-form-7|fluentform|gravityforms|wpforms)' | tr ',\n' '  ')"
     else
         compose exec -T "$1" php -r 'define("_JEXEC", 1); require "libraries/src/Version.php";
             $v = fn(string $file): string => (string) simplexml_load_file($file)->version;

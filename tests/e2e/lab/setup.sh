@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Starts the e2e lab and installs, on its five sites, YOOtheme Pro, the form plugins, the published Bridged Forms
-# and AcyMailing. Safe to run again. Needs gh (Bridged Forms' release), the network (Contact Form 7, once) and, see
+# and AcyMailing. Safe to run again. Needs gh (Bridged Forms' release), the network (Contact Form 7 and Fluent Forms, once) and, see
 # compose.sh: yootheme_{wp,j}_<version>.zip, gravityforms.zip, wpforms.zip, convert_forms_*.zip,
 # acymailing_starter_*_{wordpress,joomla}.zip.
 #
-# Usage: [YOOTHEME_VERSION=5.0.60] [BRIDGED_FORMS=0.10.1] tests/e2e/lab/setup.sh
+# Usage: [YOOTHEME_VERSION=5.0.60] [BRIDGED_FORMS=0.11.0] tests/e2e/lab/setup.sh
 #   BRIDGED_FORMS_ZIPS=<folder>: the files of that release with their SHA256SUMS, instead of downloading them.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 export YOOTHEME_VERSION="${YOOTHEME_VERSION:-5.0.60}"
-forms_version="${BRIDGED_FORMS:-0.10.1}" # 0.10.1 is the first that runs on both Joomla lines again
+forms_version="${BRIDGED_FORMS:-0.11.0}" # the first with Fluent Forms
 packages="$(./compose.sh zips)"
 extras="${PLUGIN_ZIPS:-$(dirname "$packages")/plugins-sandbox}"
 work="$(mktemp -d)"
@@ -51,14 +51,16 @@ wordpress() { # <service> <port> <its wp-cli>
         --admin_user=admin --admin_password=yootheme-local-123 --admin_email=admin@example.test --skip-email
     wp theme install /pkg/yootheme_wp.zip --force --activate >/dev/null
     wp rewrite structure '/%postname%/' >/dev/null
-    if ! wp plugin is-installed contact-form-7; then
-        if [[ "$1" == wordpress ]]; then
-            wp plugin install contact-form-7 >/dev/null # from WordPress.org, newest version
-        else # the first site's copy: every WordPress site of the lab runs the same version
-            ./compose.sh exec -T wordpress tar -C wp-content/plugins -cf - contact-form-7 | ./compose.sh exec -T -u www-data "$1" tar -C wp-content/plugins -xf -
+    for free in contact-form-7 fluentform; do
+        if ! wp plugin is-installed "$free"; then
+            if [[ "$1" == wordpress ]]; then
+                wp plugin install "$free" >/dev/null # from WordPress.org, newest version
+            else # the first site's copy: every WordPress site of the lab runs the same version
+                ./compose.sh exec -T wordpress tar -C wp-content/plugins -cf - "$free" | ./compose.sh exec -T -u www-data "$1" tar -C wp-content/plugins -xf -
+            fi
         fi
-    fi
-    wp plugin activate contact-form-7 >/dev/null
+        wp plugin activate "$free" >/dev/null
+    done
     for zip in gravityforms.zip wpforms.zip "$(basename "$(newest 'acymailing_starter_*_wordpress.zip')")"; do
         wp plugin install "/plugins/$zip" --force --activate >/dev/null
     done
@@ -66,9 +68,12 @@ wordpress() { # <service> <port> <its wp-cli>
     wp plugin install /var/www/html/forms.zip --force --activate >/dev/null
     ./compose.sh exec -T "$1" rm -f forms.zip
     mail_file "$1"
-    # The form plugins' own mail (wp_mail) always "works", so a test can break AcyMailing's alone.
+    # The form plugins' own mail (wp_mail) always "works", so a test can break AcyMailing's alone. With WP_DEBUG on, Fluent
+    # Forms makes WordPress print every database error, also with WP_DEBUG_DISPLAY off; when a test takes AcyMailing's
+    # tables away, AcyMailing would print one into every answer of the site, before any code of ours runs.
+    # shellcheck disable=SC2016 # PHP, for the container
     ./compose.sh exec -T "$1" sh -c 'mkdir -p wp-content/mu-plugins && cat >wp-content/mu-plugins/lab-wp-mail.php' \
-        <<<'<?php add_filter("pre_wp_mail", "__return_true");'
+        <<<'<?php add_filter("pre_wp_mail", "__return_true"); add_action("init", fn() => $GLOBALS["wpdb"]->hide_errors(), PHP_INT_MIN);'
     echo "lab: $1 WordPress $(wp core version), YOOtheme $(wp theme get yootheme --field=version), PHP $(./compose.sh exec -T "$1" php -r 'echo PHP_VERSION;'), $(wp plugin list --status=active --fields=name,version --format=csv | tail -n +2 | tr '\n' ' ')"
 }
 
@@ -107,7 +112,7 @@ joomla() { # <service> <port> <database>
 taskset -c 0-7 ./compose.sh up -d --build --wait db >/dev/null 2>&1
 ./compose.sh exec -T db mariadb -uroot -plab-local -e 'CREATE DATABASE IF NOT EXISTS wordpress86' # Joomla's image makes its own
 taskset -c 0-7 ./compose.sh up -d --build --wait wordpress wp-cli joomla joomla54 wordpress-php86 wp-cli-php86 joomla-php85 >/dev/null 2>&1
-both_wordpress() { # one after the other: the second takes Contact Form 7 from the first
+both_wordpress() { # one after the other: the second takes the free form plugins from the first
     wordpress wordpress 8830 wp-cli
     wordpress wordpress-php86 8833 wp-cli-php86
 }

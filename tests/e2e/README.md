@@ -31,7 +31,7 @@ is repeated.
 
 | File | What it proves |
 |---|---|
-| `e2e_wp.py [wordpress\|wordpress-php86]` | One form per form plugin (Gravity Forms, Contact Form 7, WPForms): consent, confirmation email, someone who left, what a stranger could try, notices, no address in the log |
+| `e2e_wp.py [wordpress\|wordpress-php86]` | One form per form plugin (Gravity Forms, Contact Form 7, WPForms, Fluent Forms): consent, confirmation email, someone who left, what a stranger could try, notices, no address in the log |
 | `e2e_joomla.py [joomla\|joomla54\|joomla-php85]` | The same with Convert Forms, from designing the form in the builder to the link in the email; first with AcyMailing switched off |
 | `page.e2e.js` | A visitor in Chrome, Firefox or WebKit (`BROWSER`), and one without JavaScript |
 | `faults.sh` | A broken table, unreadable settings, a missing file: the visitor still gets the usual answer, and PHP reports no deprecation |
