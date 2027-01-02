@@ -10,6 +10,8 @@ use NewsletterBridge\Tests\Support\FakeProvider;
 
 require_once dirname(__DIR__) . '/Support/fakes.php';
 
+const NB_TEXT = 'Install and activate AcyMailing. Until then, nobody is subscribed.';
+
 function nbType(FakeProvider $provider, string $name = 'bfforms_input'): array
 {
     return (new FormFieldSettings($provider))->handle(['name' => $name, 'fields' => [], 'fieldset' => ['default' => ['fields' => [['title' => 'Content', 'fields' => ['label']]]]]]);
@@ -42,7 +44,7 @@ it('says what to do first', function (bool $available, bool $canSend, string $te
     expect(nbType($provider)['fields']['newsletter_list']['description'])->toContain($text);
 })->with([[false, false, 'Activate AcyMailing'], [true, false, 'no sender address'], [true, true, 'Say so in the label']]);
 
-/** Every text the plugin shows, read from the source. @return list<string> */
+/** Every text the plugin shows, read from the source, without "Newsletter": YOOtheme translates that one itself. @return list<string> */
 function nbTexts(): array
 {
     $modules = dirname(__DIR__, 2) . '/modules';
@@ -50,8 +52,8 @@ function nbTexts(): array
     $literals = array_filter(token_get_all($code), fn(mixed $t): bool => is_array($t) && $t[0] === T_CONSTANT_ENCAPSED_STRING);
     $texts = array_map(fn(array $t): string => stripslashes(substr($t[1], 1, -1)), $literals);
 
-    // A sentence, or the one-word label; not markup.
-    return array_values(array_unique(array_filter($texts, fn(string $s): bool => preg_match('/^[A-Z][^<]* |^Newsletter$/', $s) === 1)));
+    // A sentence; not markup.
+    return array_values(array_unique(array_filter($texts, fn(string $s): bool => preg_match('/^[A-Z][^<]* /', $s) === 1)));
 }
 
 it('translates every text it shows, and nothing else', function (string $locale) {
@@ -59,7 +61,7 @@ it('translates every text it shows, and nothing else', function (string $locale)
     $keys = array_keys(I18n::strings($locale));
     sort($texts);
     sort($keys);
-    expect($texts)->toHaveCount(9)->and($keys)->toBe($texts);
+    expect($texts)->toHaveCount(8)->and($keys)->toBe($texts);
 })->with(['pt_BR', 'de_DE', 'es_ES', 'fr_FR']);
 
 it('names the first thing to fix', function (?string $forms, bool $available, bool $canSend, string $text) {
@@ -88,7 +90,34 @@ it('hands the editor the texts of the admin\'s language, when it has them', func
     expect($translator->resources)->toBe($has ? [dirname(__DIR__, 2) . "/modules/newsletterbridge/languages/{$locale}.json"] : []);
 })->with([['pt_BR', true], ['de_DE', true], ['en_GB', false], ['../languages/pt_BR', false]]);
 
+it('gives a region without a file the language it has', function (string $locale, string $file) {
+    $translator = new YOOtheme\Translator();
+    $translator->locale = $locale;
+    (new EditorTranslations($translator))->handle();
+
+    expect(array_map(basename(...), $translator->resources))->toBe([$file])
+        ->and(I18n::t(NB_TEXT, $locale))->toBe(I18n::t(NB_TEXT, basename($file, '.json')))->not->toBe(NB_TEXT);
+})->with([['pt_PT', 'pt_BR.json'], ['es_MX', 'es_ES.json'], ['de_AT', 'de_DE.json'], ['de_DE_formal', 'de_DE.json'], ['fr_CA', 'fr_FR.json']]);
+
+it('leaves a damaged file out of the editor and reads English', function (string $content) {
+    $file = dirname(__DIR__, 2) . '/modules/newsletterbridge/languages/zz_ZZ.json';
+    file_put_contents($file, $content);
+    try {
+        $translator = new YOOtheme\Translator();
+        $translator->locale = 'zz_ZZ';
+        (new EditorTranslations($translator))->handle();
+
+        expect($translator->resources)->toBe([])->and(I18n::t(NB_TEXT, 'zz_ZZ'))->toBe(NB_TEXT);
+    } finally {
+        unlink($file);
+    }
+})->with(['cut off' => ['{"' . NB_TEXT . '": "I'], 'a text' => ['"x"'], 'empty' => [''], 'an empty translation' => ['{"' . NB_TEXT . '": ""}']]);
+
+it('takes no hostile locale', function (string $locale) {
+    expect(I18n::file($locale))->toBeNull()->and(I18n::t(NB_TEXT, $locale))->toBe(NB_TEXT);
+})->with(['*', '', "pt_BR\n", '../../x', 'es_*', 'ja']);
+
 it('falls back to English, and takes plain locale codes only', function () {
-    expect(I18n::t('Newsletter', 'xx_XX'))->toBe('Newsletter')
+    expect(I18n::t(NB_TEXT, 'xx_XX'))->toBe(NB_TEXT)
         ->and(I18n::file('../languages/pt_BR'))->toBeNull();
 });

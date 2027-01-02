@@ -14,7 +14,8 @@ final class EditorTranslations
     public function handle(): void
     {
         $file = I18n::file($this->translator->getLocale());
-        if ($file !== null) {
+        // YOOtheme does not check what it reads: a damaged file would break its own texts too.
+        if ($file !== null && I18n::read($file) !== []) {
             $this->translator->addResource($file);
         }
     }

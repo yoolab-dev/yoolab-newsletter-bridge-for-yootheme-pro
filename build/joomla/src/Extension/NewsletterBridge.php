@@ -7,6 +7,7 @@ namespace Joomla\Plugin\System\NewsletterBridge\Extension;
 defined('_JEXEC') or exit;
 
 use Joomla\CMS\Application\CMSApplication;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\Event\Priority;
@@ -57,10 +58,20 @@ final class NewsletterBridge extends CMSPlugin implements SubscriberInterface
 
         $problem = $this->ready()
             ? Guard::run('notices', static fn(): string => Requirements::problem(self::bridgedForms(), AcyMailingComponent::provider(), str_replace('-', '_', $app->getLanguage()?->getTag() ?? 'en-GB')), '')
-            : 'The plugin could not start, so nobody is subscribed. The PHP error log has the reason; installing it again usually repairs it.';
+            : $this->notStarted();
         if ($problem !== '') {
             $app->enqueueMessage(htmlspecialchars('Yoolab Newsletter Bridge: ' . $problem, ENT_QUOTES, 'UTF-8'), 'warning');
         }
+    }
+
+    /** From Joomla's own language files: no class of ours can be relied on here. English when they are missing too. */
+    private function notStarted(): string
+    {
+        $key = 'PLG_SYSTEM_NEWSLETTERBRIDGE_NOT_STARTED';
+        $this->loadLanguage();
+        $text = Text::_($key);
+
+        return $text === $key ? 'The plugin could not start, so nobody is subscribed. The PHP error log has the reason; installing it again usually repairs it.' : $text;
     }
 
     private function ready(): bool

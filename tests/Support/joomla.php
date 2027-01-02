@@ -27,6 +27,20 @@ namespace Joomla\CMS\Installer {
     }
 }
 
+namespace Joomla\CMS\Language {
+    abstract class Text
+    {
+        /** @var array<string, string> */
+        public static array $texts = [];
+
+        /** Joomla gives the key back when no language file has it. */
+        public static function _(string $key): string
+        {
+            return self::$texts[$key] ?? $key;
+        }
+    }
+}
+
 namespace Joomla\DI {
     interface ServiceProviderInterface
     {

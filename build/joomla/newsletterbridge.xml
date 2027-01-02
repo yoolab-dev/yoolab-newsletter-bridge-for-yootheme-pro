@@ -5,7 +5,7 @@
     <authorEmail>hello@yoolab.dev</authorEmail>
     <authorUrl>https://yoolab.dev</authorUrl>
     <version>{{VERSION}}</version>
-    <description>Subscribes the visitors of a Yoolab Bridged Forms form to an AcyMailing list when they tick the box. Not affiliated with YOOtheme GmbH or AcyMailing.</description>
+    <description>PLG_SYSTEM_NEWSLETTERBRIDGE_XML_DESCRIPTION</description>
     <creationDate>{{DATE}}</creationDate>
     <copyright>(C) 2026 Yoolab</copyright>
     <license>MIT</license>
@@ -15,6 +15,7 @@
         <folder plugin="newsletterbridge">services</folder>
         <folder>src</folder>
         <folder>modules</folder>
+        <folder>language</folder>
         <folder>sql</folder>
         <folder>vendor</folder>
         <filename>LICENSE</filename>

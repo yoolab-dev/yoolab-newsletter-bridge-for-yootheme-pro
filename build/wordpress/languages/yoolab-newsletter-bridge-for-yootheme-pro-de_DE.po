@@ -1,0 +1,37 @@
+# The WordPress-only texts of Yoolab Newsletter Bridge for YOOtheme Pro; the others are in modules/newsletterbridge/languages/de_DE.json.
+# After a change: msgfmt -c -o <same name>.mo <this file>
+msgid ""
+msgstr ""
+"Project-Id-Version: Yoolab Newsletter Bridge for YOOtheme Pro\n"
+"PO-Revision-Date: 2027-01-01 00:00+0000\n"
+"Last-Translator: Yoolab <hello@yoolab.dev>\n"
+"Language-Team: Yoolab <hello@yoolab.dev>\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: yoolab-newsletter-bridge-for-yootheme-pro.php
+msgid "Subscribes the visitors of a Yoolab Bridged Forms form to an AcyMailing list when they tick the box. Not affiliated with YOOtheme GmbH or AcyMailing."
+msgstr "Trägt die Besucher eines Formulars von Yoolab Bridged Forms in eine AcyMailing-Liste ein, wenn sie das Kästchen ankreuzen. Keine Verbindung zu YOOtheme GmbH oder AcyMailing."
+
+#: yoolab-newsletter-bridge-for-yootheme-pro.php
+msgid "Yoolab Newsletter Bridge for YOOtheme Pro does nothing: YOOtheme Pro is not the active theme."
+msgstr "Yoolab Newsletter Bridge for YOOtheme Pro hat keine Wirkung: YOOtheme Pro ist nicht das aktive Theme."
+
+#: yoolab-newsletter-bridge-for-yootheme-pro.php
+msgid "Yoolab Newsletter Bridge could not start, so nobody is subscribed. The PHP error log has the reason; installing the plugin again usually repairs it."
+msgstr "Yoolab Newsletter Bridge konnte nicht gestartet werden, daher wird niemand angemeldet. Der Grund steht im PHP-Fehlerprotokoll; eine erneute Installation des Plugins behebt das Problem meistens."
+
+#: modules/newsletterbridge-wordpress/src/Privacy.php
+msgid "This plugin hands the email address, and the name when you chose a field for it, to AcyMailing on this site. AcyMailing stores them, sends the newsletters and handles unsubscribing: describe that too, and for how long you keep the data."
+msgstr "Dieses Plugin übergibt die E-Mail-Adresse, und den Namen, wenn Sie dafür ein Feld gewählt haben, an AcyMailing auf dieser Website. AcyMailing speichert sie, sendet die Newsletter und verwaltet die Abmeldungen: Beschreiben Sie auch das und geben Sie an, wie lange Sie die Daten aufbewahren."
+
+#: modules/newsletterbridge-wordpress/src/Privacy.php
+msgid "Suggested text:"
+msgstr "Textvorschlag:"
+
+#: modules/newsletterbridge-wordpress/src/Privacy.php
+msgid "When you tick the newsletter box in one of our forms, we add your email address, and your name if you gave it, to our newsletter list. Without the tick nothing is added. You can unsubscribe at any time with the link in each newsletter."
+msgstr "Wenn Sie in einem unserer Formulare das Newsletter-Kästchen ankreuzen, nehmen wir Ihre E-Mail-Adresse, und Ihren Namen, falls Sie ihn angegeben haben, in unsere Newsletter-Liste auf. Ohne das Häkchen wird nichts aufgenommen. Sie können sich jederzeit über den Link in jedem Newsletter abmelden."
